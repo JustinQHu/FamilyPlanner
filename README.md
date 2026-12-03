@@ -1,38 +1,87 @@
 # FamilyPlanner
 
-This template should help get you started developing with Vue 3 in Vite.
+FamilyPlanner is a responsive Vue 3 activity picker for families. It helps you maintain a list of possible activities, choose one with a weighted random spinner, and track completed adventures.
 
-## Recommended IDE Setup
+## Features
 
-[VS Code](https://code.visualstudio.com/) + [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
+- Add family activities and prevent duplicate pending entries.
+- Remove activities that are no longer desired.
+- Spin an animated chooser to randomly select a pending activity.
+- Use weighted selection so activities completed fewer times have a higher chance of being chosen.
+- Mark the selected activity as completed.
+- View completion counts and move activities back to the pending list.
+- Use the app in a responsive three-column desktop layout or a single-column mobile layout.
 
-## Recommended Browser Setup
+## Tech Stack
 
-- Chromium-based browsers (Chrome, Edge, Brave, etc.):
-  - [Vue.js devtools](https://chromewebstore.google.com/detail/vuejs-devtools/nhdogjmejiglipccpnnnanhbledajbpd)
-  - [Turn on Custom Object Formatter in Chrome DevTools](http://bit.ly/object-formatters)
-- Firefox:
-  - [Vue.js devtools](https://addons.mozilla.org/en-US/firefox/addon/vue-js-devtools/)
-  - [Turn on Custom Object Formatter in Firefox DevTools](https://fxdx.dev/firefox-devtools-custom-object-formatters/)
+- Vue 3
+- Vite
+- Pinia
+- JavaScript
+- CSS
 
-## Customize configuration
+## Getting Started
 
-See [Vite Configuration Reference](https://vite.dev/config/).
+### Requirements
 
-## Project Setup
+- Node.js `^20.19.0` or `>=22.12.0`
+- npm
+
+### Install
 
 ```sh
 npm install
 ```
 
-### Compile and Hot-Reload for Development
+### Development
 
 ```sh
 npm run dev
 ```
 
-### Compile and Minify for Production
+Vite will print the local development URL in the terminal.
+
+### Production Build
 
 ```sh
 npm run build
+```
+
+The compiled application is written to `dist/`.
+
+### Preview a Production Build
+
+```sh
+npm run preview
+```
+
+## How It Works
+
+The app uses three Pinia stores:
+
+- `TodoList` stores pending activities and their completion counts.
+- `SpinList` stores the activity currently selected by the spinner.
+- `CompletedList` stores completed activities and aggregate completion counts.
+
+When an activity is selected and marked complete, it moves from pending activities to the completed list. Activities may then be moved back to the pending list with a `Move back` action.
+
+## Project Structure
+
+```text
+src/
+├── App.vue                  # Main three-panel application layout
+├── main.js                  # Vue and Pinia application setup
+├── assets/
+│   ├── base.css
+│   └── main.css
+├── components/
+│   ├── TodoList.vue         # Pending activities panel
+│   ├── TodoListInput.vue    # Activity input form
+│   ├── TodoListItem.vue     # Pending activity row
+│   ├── Spinner.vue          # Weighted activity chooser
+│   └── CompletedList.vue    # Completed activities panel
+└── stores/
+    ├── TodoList.js
+    ├── SpinList.js
+    └── CompletedList.js
 ```
