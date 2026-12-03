@@ -63,6 +63,16 @@ const completeSelected = () => {
       </div>
     </div>
 
+    <div
+      v-if="spinListStore.selectedItem"
+      class="next-todo-banner"
+      role="status"
+      aria-live="polite"
+    >
+      <span class="next-todo-label">Next adventure</span>
+      <strong>{{ spinListStore.selectedItem.name }}</strong>
+    </div>
+
     <div class="spinner-stage" :class="{ spinning: isSpinning }">
       <div class="ring" aria-hidden="true">
         <span class="ring-dot ring-dot-one"></span>
@@ -103,12 +113,13 @@ const completeSelected = () => {
 
 <style scoped>
 .panel {
-  min-height: 420px;
+  height: clamp(520px, calc(100vh - 170px), 720px);
   padding: 1.25rem;
   border: 1px solid #eadfd0;
   border-radius: 20px;
   background: #fffdf8;
   box-shadow: 0 12px 28px rgba(91, 70, 47, 0.08);
+  overflow: hidden;
 }
 
 .panel-heading {
@@ -128,6 +139,36 @@ h2 {
   color: #34443a;
   font-size: 1.35rem;
   font-weight: 800;
+}
+
+.next-todo-banner {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 42px;
+  margin-bottom: 0.75rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid #edcba2;
+  border-radius: 11px;
+  background: #fff3df;
+  color: #9a5c46;
+}
+
+.next-todo-label {
+  font-size: 0.72rem;
+  font-weight: 850;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.next-todo-banner strong {
+  min-width: 0;
+  color: #34443a;
+  overflow: hidden;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .spinner-stage {

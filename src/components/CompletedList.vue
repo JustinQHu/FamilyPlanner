@@ -48,12 +48,15 @@ const moveBack = (item) => {
 
 <style scoped>
 .panel {
-  min-height: 420px;
+  display: flex;
+  height: clamp(520px, calc(100vh - 170px), 720px);
   padding: 1.25rem;
+  flex-direction: column;
   border: 1px solid #eadfd0;
   border-radius: 20px;
   background: #fffdf8;
   box-shadow: 0 12px 28px rgba(91, 70, 47, 0.08);
+  overflow: hidden;
 }
 
 .panel-heading {
@@ -91,7 +94,12 @@ h2 {
 
 .item-list {
   display: grid;
+  align-content: start;
   gap: 0.65rem;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 0.25rem;
 }
 
 .completed-item {
@@ -158,6 +166,7 @@ h2 {
 
 .empty-state {
   display: grid;
+  flex: 1;
   min-height: 220px;
   place-content: center;
   text-align: center;
