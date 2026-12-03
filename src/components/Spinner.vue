@@ -1,0 +1,232 @@
+<script setup>
+import { ref } from 'vue'
+import { useTodoListStore } from '@/stores/TodoList'
+import { useSpinListStore } from '@/stores/SpinList'
+import { useCompletedListStore } from '@/stores/CompletedList'
+
+const todoListStore = useTodoListStore()
+const spinListStore = useSpinListStore()
+const completedListStore = useCompletedListStore()
+const isSpinning = ref(false)
+
+const weightedRandomItem = () => {
+  const weights = todoListStore.items.map(item => 1 / (item.count + 1))
+  const totalWeight = weights.reduce((total, weight) => total + weight, 0)
+  let randomPoint = Math.random() * totalWeight
+
+  for (let index = 0; index < todoListStore.items.length; index += 1) {
+    randomPoint -= weights[index]
+    if (randomPoint <= 0) return todoListStore.items[index]
+  }
+
+  return todoListStore.items[todoListStore.items.length - 1]
+}
+
+const spin = () => {
+  if (!todoListStore.items.length || isSpinning.value) return
+
+  isSpinning.value = true
+  spinListStore.clearSelection()
+
+  const finalItem = weightedRandomItem()
+  let ticks = 0
+  const interval = window.setInterval(() => {
+    if (ticks < 11) {
+      const randomIndex = Math.floor(Math.random() * todoListStore.items.length)
+      spinListStore.selectItem(todoListStore.items[randomIndex])
+    } else {
+      spinListStore.selectItem(finalItem)
+      window.clearInterval(interval)
+      isSpinning.value = false
+    }
+    ticks += 1
+  }, 70)
+}
+
+const completeSelected = () => {
+  if (!spinListStore.selectedItem) return
+
+  completedListStore.completeItem(spinListStore.selectedItem.name)
+  const completedCount = completedListStore.getCount(spinListStore.selectedItem.name)
+  todoListStore.setItemCount(spinListStore.selectedItem.name, completedCount)
+  todoListStore.deleteItemByName(spinListStore.selectedItem.name)
+  spinListStore.clearSelection()
+}
+</script>
+
+<template>
+  <section class="panel spinner-panel">
+    <div class="panel-heading">
+      <div>
+        <p class="eyebrow">Family choice</p>
+        <h2>What should we do?</h2>
+      </div>
+    </div>
+
+    <div class="spinner-stage" :class="{ spinning: isSpinning }">
+      <div class="ring" aria-hidden="true">
+        <span class="ring-dot ring-dot-one"></span>
+        <span class="ring-dot ring-dot-two"></span>
+        <span class="ring-dot ring-dot-three"></span>
+      </div>
+      <div class="selection" :class="{ 'selection-picked': spinListStore.selectedItem }" aria-live="polite">
+        <span v-if="spinListStore.selectedItem" class="selected-name">
+          {{ spinListStore.selectedItem.name }}
+        </span>
+        <span v-else class="placeholder">
+          {{ todoListStore.items.length ? 'Ready to choose' : 'Add an activity first' }}
+        </span>
+      </div>
+    </div>
+
+    <button
+      type="button"
+      class="spin-button"
+      :disabled="!todoListStore.items.length || isSpinning"
+      @click="spin"
+    >
+      {{ isSpinning ? 'Choosing...' : 'Spin the wheel' }}
+    </button>
+
+    <p class="probability-note">Less-completed activities have a bigger chance.</p>
+
+    <button
+      type="button"
+      class="complete-button"
+      :disabled="!spinListStore.selectedItem || isSpinning"
+      @click="completeSelected"
+    >
+      ✓ Mark as completed
+    </button>
+  </section>
+</template>
+
+<style scoped>
+.panel {
+  min-height: 420px;
+  padding: 1.25rem;
+  border: 1px solid #eadfd0;
+  border-radius: 20px;
+  background: #fffdf8;
+  box-shadow: 0 12px 28px rgba(91, 70, 47, 0.08);
+}
+
+.panel-heading {
+  margin-bottom: 1rem;
+}
+
+.eyebrow {
+  margin-bottom: 0.15rem;
+  color: #a36e4d;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+h2 {
+  color: #34443a;
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+
+.spinner-stage {
+  position: relative;
+  display: grid;
+  min-height: 245px;
+  margin-bottom: 1rem;
+  place-items: center;
+  border-radius: 50%;
+}
+
+.ring {
+  position: absolute;
+  width: 220px;
+  height: 220px;
+  border: 12px solid #e7b96f;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 10px #fffaf0, 0 8px 20px rgba(133, 96, 54, 0.12);
+}
+
+.ring-dot {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border: 4px solid #fffdf8;
+  border-radius: 50%;
+  background: #b66f50;
+}
+
+.ring-dot-one { top: 12px; left: 50%; }
+.ring-dot-two { right: 18px; bottom: 38px; }
+.ring-dot-three { left: 18px; bottom: 38px; }
+
+.spinning .ring {
+  animation: spin 0.7s linear infinite;
+}
+
+.selection {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  width: 164px;
+  height: 164px;
+  padding: 1.25rem;
+  place-items: center;
+  border-radius: 50%;
+  background: #fffdf8;
+  text-align: center;
+  transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
+}
+
+.selection-picked {
+  border: 3px solid #c77a55;
+  box-shadow: 0 0 0 8px rgba(231, 185, 111, 0.28), 0 12px 24px rgba(133, 96, 54, 0.16);
+  transform: scale(1.06);
+}
+
+.selected-name {
+  color: #5e7d68;
+  font-size: 1.2rem;
+  font-weight: 850;
+  overflow-wrap: anywhere;
+}
+
+.placeholder {
+  color: #9a9284;
+  font-size: 0.9rem;
+}
+
+.spin-button,
+.complete-button {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.spin-button {
+  border: 0;
+  background: #c77a55;
+  color: white;
+  box-shadow: 0 5px 0 #a85f43;
+}
+
+.complete-button {
+  margin-top: 0.65rem;
+  border: 1px solid #bdcbbd;
+  background: #edf1e4;
+  color: #4d6d58;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.48;
+  box-shadow: none;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+</style>
