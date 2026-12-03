@@ -14,12 +14,15 @@ FamilyPlanner is a responsive Vue 3 activity picker for families. It helps you m
 - Use weighted selection so activities completed fewer times have a higher chance of being chosen.
 - Mark the selected activity as completed.
 - View completion counts and move activities back to the pending list.
+- Protect the planner with a passcode and synchronize its shared state through a GitHub Discussion.
 - Use the app in a responsive three-column desktop layout or a single-column mobile layout.
 
 ## Tech Stack
 
 - Vue 3
 - Vite
+- Cloudflare Pages Functions
+- GitHub GraphQL API
 - Pinia
 - JavaScript
 - CSS
@@ -59,6 +62,72 @@ The compiled application is written to `dist/`.
 npm run preview
 ```
 
+The Vite development server and preview server do not run Cloudflare Pages Functions. The passcode gate and GitHub sync are provided by those Functions in the Cloudflare Pages deployment.
+
+## Cloudflare Pages Setup
+
+The project is deployed as a static Vite site with Pages Functions in the same Cloudflare Pages project. Configure the build command as `npm run build` and the output directory as `dist`. Cloudflare detects the `functions/` directory at the project root and deploys its routes with the site.
+
+### GitHub Discussion
+
+1. Enable Discussions for the repository and create or select the configured category.
+2. Create a fine-grained GitHub token scoped to that repository with **Discussions: Read and write** permission.
+3. Configure the following under the Cloudflare Pages project's **Settings → Variables and Secrets** for each deployment environment:
+
+| Name | Type | Purpose |
+| --- | --- | --- |
+| `PASSCODE` | Secret | Shared passcode; use at least 8 characters. |
+| `SESSION_SECRET` | Secret | Random signing key; use at least 32 characters. |
+| `GITHUB_TOKEN` | Secret | Fine-grained token with Discussion read/write permission. |
+| `GITHUB_OWNER` | Variable | Repository owner or organization. |
+| `GITHUB_REPO` | Variable | Repository name. |
+| `DISCUSSION_CATEGORY` | Variable | Exact Discussion category name. |
+| `DISCUSSION_TITLE` | Variable | Exact title reserved for planner data. |
+
+On first load, the app creates a Discussion with the configured title if one does not already exist in the selected category. It stores pending activities and completed activities/counts as JSON in the Discussion body. Use a new title (for example, `FamilyPlanner Data`) rather than reusing the old page's Discussion: its separate todo/wait-list format is not migrated, and spinner selection is not persisted.
+
+Discussion visibility follows the repository's visibility. Use a private repository if the planner data should not be public. The GitHub token, passcode, and session signing key must only be stored as Cloudflare secrets; never put them in Vite environment variables or frontend code. Add a Cloudflare rate-limiting rule for `POST /api/auth/login` to limit passcode guessing.
+
+### Run Locally with Pages Functions
+
+Use Wrangler to test the full app locally. Unlike `npm run dev`, Wrangler serves the built Vite site and runs the `functions/` routes.
+
+1. Use a **test GitHub repository** with Discussions enabled. Create the category you plan to configure and a fine-grained token with **Discussions: Read and write** permission for that repository. Local saves update the real Discussion.
+2. Create `.dev.vars` in the project root with local-only values:
+
+   ```dotenv
+   PASSCODE="choose-a-local-passcode"
+   SESSION_SECRET="paste-a-random-secret-of-at-least-32-characters"
+   GITHUB_TOKEN="your-test-repository-token"
+   GITHUB_OWNER="your-github-owner"
+   GITHUB_REPO="your-test-repository"
+   DISCUSSION_CATEGORY="General"
+   DISCUSSION_TITLE="FamilyPlanner Local Test"
+   ```
+
+   Choose a passcode of at least 8 characters. Generate a unique session secret locally (for example, with `openssl rand -base64 32`) and replace the example value. `.dev.vars` is gitignored; do not commit or share it.
+3. Build the site and start the local Pages runtime from the project root:
+
+   ```sh
+   npm run build
+   npx wrangler pages dev dist
+   ```
+
+   If prompted, allow `npx` to download Wrangler. Open the local URL printed by Wrangler and enter the passcode.
+4. Add or complete an activity, then reload the page to confirm it was saved to the test Discussion. Try **Lock planner** to verify the passcode gate.
+
+Run `npm run build` again after changing Vue/frontend files so Wrangler serves the latest `dist/` output. Stop Wrangler with Ctrl+C. Do not use a production repository or token for local testing.
+
+The site checks a signed, eight-hour, `HttpOnly` session before serving the app files. The **Lock planner** button ends the session. Planner data is loaded before editing is enabled, and load/save errors are shown in the app rather than silently falling back to an old local copy.
+
+## Tests
+
+Run the unit tests for authentication, Discussion state validation, and stale-write handling with:
+
+```sh
+npm test
+```
+
 ## How It Works
 
 The app uses three Pinia stores:
@@ -68,6 +137,8 @@ The app uses three Pinia stores:
 - `CompletedList` stores completed activities and aggregate completion counts.
 
 When an activity is selected and marked complete, it moves from pending activities to the completed list. Activities may then be moved back to the pending list with a `Move back` action.
+
+Cloudflare Pages Functions gate all page assets behind the passcode session and proxy planner reads/writes to GitHub's GraphQL API. Browser code never receives the GitHub token. The Discussion is the shared source of truth; update timestamps detect stale writes and ask the user to reload the latest shared state.
 
 ## Project Structure
 
@@ -84,8 +155,14 @@ src/
 │   ├── TodoListItem.vue     # Pending activity row
 │   ├── Spinner.vue          # Weighted activity chooser
 │   └── CompletedList.vue    # Completed activities panel
-└── stores/
-    ├── TodoList.js
-    ├── SpinList.js
-    └── CompletedList.js
+├── stores/
+│   ├── TodoList.js
+│   ├── SpinList.js
+│   └── CompletedList.js
+├── services/
+│   └── plannerSync.js       # Load and save shared planner state
+
+functions/
+├── _middleware.js           # Whole-site passcode session gate
+└── api/                     # Auth and GitHub Discussion routes
 ```

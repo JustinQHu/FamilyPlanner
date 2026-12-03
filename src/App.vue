@@ -1,7 +1,32 @@
 <script setup>
+import { onMounted } from 'vue'
 import TodoList from './components/TodoList.vue'
 import Spinner from './components/Spinner.vue'
 import CompletedList from './components/CompletedList.vue'
+import { usePlannerSync } from './services/plannerSync'
+
+const {
+  isReady,
+  status,
+  errorMessage,
+  hasConflict,
+  loadPlannerData,
+  saveChanges,
+  reloadLatest,
+  lockPlanner
+} = usePlannerSync()
+const reloadPage = () => window.location.reload()
+
+const syncStatusText = {
+  loading: 'Loading shared planner…',
+  pending: 'Changes waiting to sync…',
+  saving: 'Saving to GitHub…',
+  saved: 'Synced with GitHub'
+}
+
+onMounted(() => {
+  void loadPlannerData()
+})
 </script>
 
 <template>
@@ -9,13 +34,67 @@ import CompletedList from './components/CompletedList.vue'
     <header class="app-header">
       <p class="welcome">Make a little memory today</p>
       <h1>FamilyPlanner</h1>
+      <div v-if="isReady" class="header-tools">
+        <span class="sync-status" role="status" aria-live="polite">
+          {{ syncStatusText[status] || 'Planner sync needs attention' }}
+        </span>
+        <button
+          type="button"
+          class="lock-button"
+          :disabled="status === 'pending' || status === 'saving'"
+          @click="lockPlanner"
+        >
+          Lock planner
+        </button>
+      </div>
     </header>
 
-    <main class="planner-grid">
-      <TodoList />
-      <Spinner />
-      <CompletedList />
-    </main>
+    <div v-if="!isReady" class="load-state" role="status" aria-live="polite">
+      <p v-if="status === 'loading'">Loading the shared planner…</p>
+      <template v-else>
+        <p class="error-title">Could not load planner data</p>
+        <p>{{ errorMessage }}</p>
+        <button type="button" class="retry-button" @click="loadPlannerData">
+          Try again
+        </button>
+        <button
+          v-if="errorMessage.includes('session has expired')"
+          type="button"
+          class="retry-button secondary"
+          @click="reloadPage"
+        >
+          Sign in again
+        </button>
+      </template>
+    </div>
+
+    <template v-else>
+      <div v-if="status === 'error'" class="sync-error" role="alert">
+        <div>
+          <strong>Planner sync failed.</strong>
+          <span>{{ errorMessage }}</span>
+        </div>
+        <div class="sync-actions">
+          <button
+            v-if="!hasConflict"
+            type="button"
+            class="retry-button"
+            @click="saveChanges"
+          >
+            Retry save
+          </button>
+          <button type="button" class="retry-button secondary" @click="reloadLatest">
+            Reload shared data
+          </button>
+        </div>
+      </div>
+
+      <main class="planner-grid">
+        <TodoList />
+        <Spinner />
+        <CompletedList />
+      </main>
+    </template>
   </div>
 </template>
 
@@ -26,6 +105,7 @@ import CompletedList from './components/CompletedList.vue'
 }
 
 .app-header {
+  position: relative;
   margin-bottom: 1.5rem;
   text-align: center;
 }
@@ -44,6 +124,85 @@ h1 {
   font-size: clamp(2rem, 5vw, 3.25rem);
   font-weight: 850;
   letter-spacing: -0.04em;
+}
+
+.header-tools {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.65rem;
+  margin-top: 0.75rem;
+}
+
+.sync-status {
+  color: #657166;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.lock-button,
+.retry-button {
+  min-height: 38px;
+  padding: 0.5rem 0.8rem;
+  border: 1px solid #bdcbbd;
+  border-radius: 9px;
+  background: #edf1e4;
+  color: #4d6d58;
+  font-size: 0.85rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.lock-button:disabled {
+  cursor: wait;
+  opacity: 0.55;
+}
+
+.load-state {
+  display: grid;
+  min-height: 240px;
+  place-content: center;
+  gap: 0.6rem;
+  text-align: center;
+  color: #657166;
+}
+
+.error-title,
+.sync-error strong {
+  color: #9a5c46;
+  font-weight: 800;
+}
+
+.load-state .retry-button {
+  justify-self: center;
+}
+
+.sync-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid #e8c1ad;
+  border-radius: 12px;
+  background: #fff3ed;
+  color: #6a5145;
+}
+
+.sync-error div:first-child {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.sync-actions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 0.5rem;
+}
+
+.retry-button.secondary {
+  background: #fffdf8;
 }
 
 .planner-grid {
@@ -71,6 +230,19 @@ h1 {
 
   .app-header {
     margin-bottom: 1rem;
+  }
+
+  .header-tools {
+    flex-wrap: wrap;
+  }
+
+  .sync-error {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .sync-actions {
+    flex-wrap: wrap;
   }
 
   h1 {
