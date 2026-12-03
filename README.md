@@ -2,6 +2,10 @@
 
 FamilyPlanner is a responsive Vue 3 activity picker for families. It helps you maintain a list of possible activities, choose one with a weighted random spinner, and track completed adventures.
 
+## Screenshot
+
+![FamilyPlanner app screenshot](docs/familyplanner-screenshot.png)
+
 ## Features
 
 - Add family activities and prevent duplicate pending entries.
