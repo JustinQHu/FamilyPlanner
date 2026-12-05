@@ -16,7 +16,7 @@ async function readResponse(response) {
     const error = new Error(result.error || `Request failed with status ${response.status}.`)
     error.status = response.status
     error.conflict = result.conflict === true
-    if (response.status === 401) window.location.replace('/')
+    if (response.status === 401) window.location.replace('/planner/')
     throw error
   }
   return result
@@ -154,7 +154,7 @@ export function usePlannerSync() {
     await loadPlannerData()
   }
 
-  async function lockPlanner() {
+  async function logoutPlanner() {
     if (!FEATURE_FLAGS.passcodeProtectionEnabled) return
 
     if (
@@ -167,7 +167,7 @@ export function usePlannerSync() {
     try {
       const response = await fetch('/api/auth/logout', { method: 'POST' })
       await readResponse(response)
-      window.location.reload()
+      window.location.replace('/')
     } catch (error) {
       setError(error)
     }
@@ -181,6 +181,6 @@ export function usePlannerSync() {
     loadPlannerData,
     saveChanges,
     reloadLatest,
-    lockPlanner
+    logoutPlanner
   }
 }

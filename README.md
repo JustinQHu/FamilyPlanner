@@ -15,13 +15,15 @@ FamilyPlanner is a responsive Vue 3 activity picker for families. It helps you m
 - Mark the selected activity as completed.
 - View completion counts and move activities back to the pending list.
 - Protect the planner with a passcode and synchronize its shared state through a GitHub Discussion.
+- Provide a public welcome page, with the passcode-protected planner at `/planner/`.
 - Use the app in a responsive three-column desktop layout or a single-column mobile layout.
 
 ## Tech Stack
 
 - Vue 3
 - Vite
-- Cloudflare Pages Functions
+- Cloudflare Workers Static Assets
+- Cloudflare Pages Functions (compiled as a Worker)
 - GitHub GraphQL API
 - Pinia
 - JavaScript
@@ -48,8 +50,8 @@ npm install
 npm run dev
 ```
 
-> Page Page protection and data persistence requires serverless functions to handle the logic.  To fully run the app locally, refer to Run Locally with Pages Functions. 
-> Alternatively,  use feature flag `feature-flags.js` to disable them and run a local version.
+> Passcode protection and data persistence require server-side functions. To run the full app locally, refer to [Run Locally with Workers](#run-locally-with-workers).
+> Alternatively, use `feature-flags.js` to disable them and run a local-only version.
 
 Vite will print the local development URL in the terminal.
 
@@ -67,17 +69,19 @@ The compiled application is written to `dist/`.
 npm run preview
 ```
 
-The Vite development server and preview server do not run Cloudflare Pages Functions. When enabled, the passcode gate and GitHub sync are provided by those Functions in the Cloudflare Pages deployment.
+The Vite development server and preview server do not run the Cloudflare Worker. When enabled, the passcode gate and GitHub sync are provided by the Worker deployment.
 
-## Cloudflare Pages Setup
+## Cloudflare Workers Setup
 
-The project is deployed as a static Vite site with Pages Functions in the same Cloudflare Pages project. Configure the build command as `npm run build` and the output directory as `dist`. Cloudflare detects the `functions/` directory at the project root and deploys its routes with the site.
+The app is deployed as a Cloudflare Worker named `familyplanner`, with Vite's output in `dist/` served as static assets. The build also compiles the existing `functions/` routes into a Worker script, preserving the passcode middleware and GitHub Discussion API. Wrangler runs the Worker before serving assets so the planner page and its bundles stay protected; the welcome page remains public.
+
+The Worker name is set in [`wrangler.jsonc`](./wrangler.jsonc). If your existing Worker uses a different name, change it there before deploying. The manual workflow deploys a separate Worker named `familyplanner-manual-preview`.
 
 ### GitHub Discussion
 
 1. Enable Discussions for the repository and create or select the configured category.
 2. Create a fine-grained GitHub token scoped to that repository with **Discussions: Read and write** permission.
-3. Configure the following under the Cloudflare Pages project's **Settings → Variables and Secrets** for each deployment environment:
+3. Configure the following under the Cloudflare Worker project's **Settings → Variables and Secrets** for production. Configure them separately for the `familyplanner-manual-preview` Worker if you use manual preview deployments:
 
 | Name | Type | Purpose |
 | --- | --- | --- |
@@ -110,9 +114,9 @@ If the app reports that the configured Discussion has content but no FamilyPlann
 
 Discussion visibility follows the repository's visibility. Use a private repository if the planner data should not be public. The GitHub token, passcode, and session signing key must only be stored as Cloudflare secrets; never put them in Vite environment variables or frontend code. Add a Cloudflare rate-limiting rule for `POST /api/auth/login` to limit passcode guessing.
 
-### Run Locally with Pages Functions
+### Run Locally with Workers
 
-Use Wrangler to test the full app locally. Unlike `npm run dev`, Wrangler serves the built Vite site and runs the `functions/` routes.
+Use Wrangler to test the full app locally. Unlike `npm run dev`, Wrangler serves the built Vite site and runs the compiled `functions/` routes as a Worker.
 
 1. Use a **test GitHub repository** with Discussions enabled. Create the category you plan to configure and a fine-grained token with **Discussions: Read and write** permission for that repository. Local saves update the real Discussion.
 2. Create `.dev.vars` in the project root with local-only values:
@@ -128,35 +132,34 @@ Use Wrangler to test the full app locally. Unlike `npm run dev`, Wrangler serves
    ```
 
    Choose a passcode of at least 8 characters. Generate a unique session secret locally (for example, with `openssl rand -base64 32`) and replace the example value. `.dev.vars` is gitignored; do not commit or share it.
-3. Build the site and start the local Pages runtime from the project root:
+3. Build the site and start the local Worker runtime from the project root:
 
    ```sh
    npm run build
-   npx wrangler pages dev dist
+   npx wrangler dev
    ```
 
-   If prompted, allow `npx` to download Wrangler. Open the local URL printed by Wrangler and enter the passcode.
-4. Add or complete an activity, then reload the page to confirm it was saved to the test Discussion. Try **Lock planner** to verify the passcode gate.
+   Open the local URL printed by Wrangler, choose **Log in to the planner**, and enter the passcode.
+4. Open `/planner/`, add or complete an activity, then reload the page to confirm it was saved to the test Discussion. Use **Log out** to return to the public welcome page.
 
-Run `npm run build` again after changing Vue/frontend files so Wrangler serves the latest `dist/` output. Stop Wrangler with Ctrl+C. Do not use a production repository or token for local testing.
+Run `npm run build` again after changing frontend files so Wrangler serves the latest `dist/` output and Worker bundle. Stop Wrangler with Ctrl+C. Do not use a production repository or token for local testing.
 
-The site checks a signed, eight-hour, `HttpOnly` session before serving the app files. The **Lock planner** button ends the session. Planner data is loaded before editing is enabled, and load/save errors are shown in the app rather than silently falling back to an old local copy.
+The site leaves the welcome page at `/` public and checks a signed, eight-hour, `HttpOnly` session before serving the planner at `/planner/` and its app files. The **Log out** button ends the session and returns to the welcome page. Planner data is loaded before editing is enabled, and load/save errors are shown in the app rather than silently falling back to an old local copy.
 
 ## Automatic Deployment
 
-The GitHub Actions workflow at [`.github/workflows/deploy-cloudflare-pages.yml`](./.github/workflows/deploy-cloudflare-pages.yml) runs on every push to `main`. It installs the locked dependencies, runs the tests, builds the site, and deploys `dist/` and the Pages Functions to the production Cloudflare Pages branch.
+The GitHub Actions workflow at [`.github/workflows/deploy-cloudflare-workers.yml`](./.github/workflows/deploy-cloudflare-workers.yml) runs on every push to `main`. It installs the locked dependencies, runs the tests, builds the site and Worker bundle, then deploys the `familyplanner` Worker.
 
-You can also run it manually from **GitHub → Actions → Deploy to Cloudflare Pages → Run workflow**. Enter a branch name, tag, or commit SHA in `source_ref`; manual runs deploy to the Cloudflare Pages `manual-preview` branch, leaving production unchanged. The resulting site is available at the `manual-preview` Pages preview URL. Ensure preview deployments are enabled for the Pages project.
+You can also run it manually from **GitHub → Actions → Deploy to Cloudflare Workers → Run workflow**. Enter a branch name, tag, or commit SHA in `source_ref`; manual runs deploy to the separate `familyplanner-manual-preview` Worker and leave production unchanged. Its `workers.dev` URL is available in the Worker dashboard. Configure preview secrets separately, and use a test GitHub repository/token to avoid changing production planner data.
 
 In the GitHub repository, open **Settings → Secrets and variables → Actions** and configure:
 
 | Name | Type | Purpose |
 | --- | --- | --- |
-| `CLOUDFLARE_API_TOKEN` | Secret | Cloudflare API token with permission to edit Pages projects in the target account. |
+| `CLOUDFLARE_API_TOKEN` | Secret | Cloudflare API token with permission to edit Workers in the target account. |
 | `CLOUDFLARE_ACCOUNT_ID` | Variable | Cloudflare account ID. |
-| `CLOUDFLARE_PAGES_PROJECT_NAME` | Variable | Exact name of the existing Cloudflare Pages project. |
 
-Keep the app's `PASSCODE`, `SESSION_SECRET`, `GITHUB_TOKEN`, and Discussion settings configured in Cloudflare Pages as described above; they are not needed by the deployment workflow and should not be added as GitHub Actions variables.
+The existing Pages configuration and secrets are separate from Workers. Copy the app's `PASSCODE`, `SESSION_SECRET`, `GITHUB_TOKEN`, and Discussion settings into the Worker settings before switching traffic; do not put them in the GitHub Actions workflow. Keep the Pages project available until the Worker deployment and runtime settings have been verified.
 
 ## Tests
 
@@ -176,7 +179,7 @@ The app uses three Pinia stores:
 
 When an activity is selected and marked complete, it moves from pending activities to the completed list. Activities may then be moved back to the pending list with a `Move back` action.
 
-Cloudflare Pages Functions gate all page assets behind the passcode session and proxy planner reads/writes to GitHub's GraphQL API. Browser code never receives the GitHub token. The Discussion is the shared source of truth; update timestamps detect stale writes and ask the user to reload the latest shared state.
+The Pages Functions are compiled into a Worker script. It gates protected page assets behind the passcode session and proxies planner reads/writes to GitHub's GraphQL API. Browser code never receives the GitHub token. The Discussion is the shared source of truth; update timestamps detect stale writes and ask the user to reload the latest shared state.
 
 ## Project Structure
 
@@ -205,4 +208,6 @@ functions/
 ├── _lib/
 │   └── feature-flags.js     # Shared feature switches
 └── api/                     # Auth and GitHub Discussion routes
+
+wrangler.jsonc               # Worker and static asset deployment config
 ```

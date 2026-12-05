@@ -14,7 +14,7 @@ const {
   loadPlannerData,
   saveChanges,
   reloadLatest,
-  lockPlanner
+  logoutPlanner
 } = usePlannerSync()
 const reloadPage = () => window.location.reload()
 
@@ -46,9 +46,9 @@ onMounted(() => {
           type="button"
           class="lock-button"
           :disabled="status === 'pending' || status === 'saving'"
-          @click="lockPlanner"
+          @click="logoutPlanner"
         >
-          Lock planner
+          Log out
         </button>
       </div>
     </header>

@@ -64,7 +64,7 @@ const LOGIN_PAGE = `<!doctype html>
             input.focus();
             return;
           }
-          window.location.replace('/');
+          window.location.replace('/planner/');
         } catch {
           message.textContent = 'Could not reach the sign-in service. Check your connection and try again.';
         } finally {
@@ -97,6 +97,14 @@ async function addSecurityHeaders(response) {
 export async function onRequest(context) {
   const { request, env } = context
   const pathname = new URL(request.url).pathname
+
+  if (pathname === '/planner') {
+    return Response.redirect(new URL('/planner/', request.url), 308)
+  }
+
+  if (pathname === '/') {
+    return addSecurityHeaders(await context.next())
+  }
 
   if (pathname === '/api/auth/login') {
     if (!FEATURE_FLAGS.passcodeProtectionEnabled) {
