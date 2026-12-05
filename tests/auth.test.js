@@ -74,6 +74,16 @@ test('middleware leaves the welcome page public and protects the planner without
   })
   assert.equal(publicWithoutAuthConfig.status, 200)
 
+  const publicFavicon = await middleware({
+    request: new Request('https://planner.example/favicon.svg'),
+    env: {},
+    next: async () => new Response('<svg/>', {
+      headers: { 'Content-Type': 'image/svg+xml' }
+    })
+  })
+  assert.equal(publicFavicon.status, 200)
+  assert.equal(await publicFavicon.text(), '<svg/>')
+
   const plannerResponse = await middleware({
     request: new Request('https://planner.example/planner/'),
     env: authEnv,
