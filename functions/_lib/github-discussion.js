@@ -11,6 +11,20 @@ const REQUIRED_SETTINGS = [
   ['DISCUSSION_TITLE', 'GitHub Discussion title']
 ]
 
+function logGraphqlResponseError(response, query, detail) {
+  const operation = query.match(/\b(?:query|mutation)\s+([_A-Za-z][_0-9A-Za-z]*)/)?.[1] ?? 'unknown'
+  console.error('[FamilyPlanner] GitHub GraphQL response error', {
+    operation,
+    status: response.status,
+    contentType: response.headers.get('content-type'),
+    githubRequestId: response.headers.get('x-github-request-id'),
+    cloudflareRayId: response.headers.get('cf-ray'),
+    rateLimitRemaining: response.headers.get('x-ratelimit-remaining'),
+    retryAfter: response.headers.get('retry-after'),
+    detail: detail.replace(/\s+/g, ' ').trim().slice(0, 1200)
+  })
+}
+
 function assertConfiguration(env) {
   for (const [key, label] of REQUIRED_SETTINGS) {
     if (typeof env[key] !== 'string' || !env[key].trim()) {
@@ -24,18 +38,61 @@ async function graphql(env, query, variables) {
     method: 'POST',
     headers: {
       Authorization: `bearer ${env.GITHUB_TOKEN}`,
-      'Content-Type': 'application/json'
+      'Content-Type': 'application/json',
+      'User-Agent': 'FamilyPlanner'
     },
     body: JSON.stringify({ query, variables })
   })
 
-  if (!response.ok) throw new Error(`GitHub GraphQL returned HTTP ${response.status}.`)
-
-  const result = await response.json()
-  if (result.errors?.length) {
-    throw new Error(`GitHub GraphQL error: ${result.errors.map((error) => error.message).join('; ')}`)
+  const responseText = await response.text()
+  let result
+  try {
+    result = JSON.parse(responseText)
+  } catch {
+    const bodyExcerpt = responseText.replace(/\s+/g, ' ').trim().slice(0, 1200)
+    if (!response.ok) {
+      const metadata = [
+        response.headers.get('content-type') && `content-type=${response.headers.get('content-type')}`,
+        response.headers.get('server') && `server=${response.headers.get('server')}`,
+        response.headers.get('x-github-request-id') && `github-request-id=${response.headers.get('x-github-request-id')}`,
+        response.headers.get('cf-ray') && `cf-ray=${response.headers.get('cf-ray')}`,
+        response.headers.get('x-ratelimit-remaining') && `rate-limit-remaining=${response.headers.get('x-ratelimit-remaining')}`,
+        response.headers.get('retry-after') && `retry-after=${response.headers.get('retry-after')}`
+      ].filter(Boolean).join(', ')
+      const headerDetails = metadata ? ` (${metadata})` : ''
+      const bodyDetails = bodyExcerpt ? `; body="${bodyExcerpt}"` : ''
+      logGraphqlResponseError(response, query, bodyExcerpt || 'Empty non-JSON response.')
+      throw new Error(
+        `GitHub GraphQL returned HTTP ${response.status}${headerDetails}${bodyDetails || ' with an empty non-JSON response.'}`
+      )
+    }
+    logGraphqlResponseError(response, query, bodyExcerpt || 'Invalid JSON response.')
+    throw new Error('GitHub GraphQL returned an invalid JSON response.')
   }
-  if (!result.data) throw new Error('GitHub GraphQL returned no data.')
+
+  const graphQLErrors = Array.isArray(result?.errors) ? result.errors : []
+  if (!response.ok) {
+    const detail = result?.message || graphQLErrors.map((error) => error.message).filter(Boolean).join('; ')
+    const requestId = response.headers.get('x-github-request-id')
+    const remaining = response.headers.get('x-ratelimit-remaining')
+    const metadata = [
+      requestId && `github-request-id=${requestId}`,
+      remaining && `rate-limit-remaining=${remaining}`
+    ].filter(Boolean).join(', ')
+    const suffix = metadata ? ` (${metadata})` : ''
+    logGraphqlResponseError(response, query, detail || 'HTTP error response did not contain a message.')
+    throw new Error(`GitHub GraphQL returned HTTP ${response.status}${detail ? `: ${detail}` : '.'}${suffix}`)
+  }
+
+  if (graphQLErrors.length) {
+    const detail = graphQLErrors.map((error) => error.message).filter(Boolean).join('; ')
+    logGraphqlResponseError(response, query, detail || 'GraphQL returned errors without messages.')
+    throw new Error(`GitHub GraphQL error: ${detail}`)
+  }
+  if (!result?.data) {
+    logGraphqlResponseError(response, query, 'The response did not contain a data object.')
+    throw new Error('GitHub GraphQL returned no data.')
+  }
   return result.data
 }
 

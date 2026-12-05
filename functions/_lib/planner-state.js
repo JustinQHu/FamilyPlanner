@@ -52,7 +52,9 @@ export function parseDiscussionState(body) {
   const match = body.match(/```json\s*([\s\S]*?)\s*```/i)
   if (!match) {
     if (!body.trim()) return { ...EMPTY_PLANNER_STATE }
-    throw new Error('The configured GitHub Discussion does not contain valid FamilyPlanner data.')
+    throw new Error(
+      'The configured GitHub Discussion has content but no FamilyPlanner JSON block. It may be an unrelated or legacy Discussion. Set DISCUSSION_TITLE to a new title or add valid FamilyPlanner data; existing content is not overwritten.'
+    )
   }
 
   let parsed

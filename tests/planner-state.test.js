@@ -23,7 +23,7 @@ test('an empty Discussion starts with empty planner state', () => {
 })
 
 test('invalid saved activity data is rejected rather than overwritten', () => {
-  assert.throws(() => parseDiscussionState('Existing notes without planner data'), /does not contain valid/)
+  assert.throws(() => parseDiscussionState('Existing notes without planner data'), /no FamilyPlanner JSON block.*existing content is not overwritten/)
   assert.throws(() => parseDiscussionState('```json\n{bad json}\n```'), /malformed/)
   assert.throws(() => parseDiscussionState('```json\n{"todoItems":["Picnic"],"waitItems":[]}\n```'), /new Discussion title/)
   assert.throws(() => validatePlannerState({

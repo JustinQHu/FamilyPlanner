@@ -23,9 +23,22 @@ const useFetchStub = (handler) => {
   }
 }
 
+const captureConsoleErrors = () => {
+  const originalError = console.error
+  const entries = []
+  console.error = (...args) => entries.push(args)
+  return {
+    entries,
+    restore: () => {
+      console.error = originalError
+    }
+  }
+}
+
 test('loading creates the configured Discussion when it does not exist', async () => {
   const requests = []
   const restoreFetch = useFetchStub(async (_url, options) => {
+    assert.equal(new Headers(options.headers).get('user-agent'), 'FamilyPlanner')
     const request = JSON.parse(options.body)
     requests.push(request)
 
@@ -155,5 +168,78 @@ test('saving updates the Discussion and returns the new revision', async () => {
     assert.deepEqual(JSON.parse(updatedBody.match(/```json\s*([\s\S]*?)\s*```/)[1]), result.state)
   } finally {
     restoreFetch()
+  }
+})
+
+test('JSON HTTP errors include the API message and request ID', async () => {
+  const capturedErrors = captureConsoleErrors()
+  const restoreFetch = useFetchStub(async () => new Response(JSON.stringify({
+    message: 'Resource not accessible by personal access token'
+  }), {
+    status: 403,
+    headers: { 'Content-Type': 'application/json', 'x-github-request-id': 'test-request-id' }
+  }))
+
+  try {
+    await assert.rejects(
+      loadPlannerState(env),
+      /GitHub GraphQL returned HTTP 403: Resource not accessible by personal access token \(github-request-id=test-request-id\)/
+    )
+    assert.equal(capturedErrors.entries.length, 1)
+    assert.equal(capturedErrors.entries[0][1].operation, 'GetRepository')
+    assert.equal(capturedErrors.entries[0][1].status, 403)
+    assert.equal(capturedErrors.entries[0][1].githubRequestId, 'test-request-id')
+    assert.equal(JSON.stringify(capturedErrors.entries).includes('test-token'), false)
+  } finally {
+    restoreFetch()
+    capturedErrors.restore()
+  }
+})
+
+test('non-JSON HTTP errors include a bounded body excerpt and response metadata', async () => {
+  const body = '<html><body>Request blocked by the upstream service</body></html>'
+  const capturedErrors = captureConsoleErrors()
+  const restoreFetch = useFetchStub(async () => new Response(body, {
+    status: 403,
+    headers: {
+      'Content-Type': 'text/html',
+      Server: 'cloudflare',
+      'cf-ray': 'test-ray-id'
+    }
+  }))
+
+  try {
+    await assert.rejects(
+      loadPlannerState(env),
+      /HTTP 403 \(content-type=text\/html, server=cloudflare, cf-ray=test-ray-id\); body="<html><body>Request blocked by the upstream service<\/body><\/html>"/
+    )
+    assert.equal(capturedErrors.entries.length, 1)
+    assert.equal(capturedErrors.entries[0][1].cloudflareRayId, 'test-ray-id')
+    assert.equal(capturedErrors.entries[0][1].detail, body)
+  } finally {
+    restoreFetch()
+    capturedErrors.restore()
+  }
+})
+
+test('GraphQL errors in successful HTTP responses are logged', async () => {
+  const capturedErrors = captureConsoleErrors()
+  const restoreFetch = useFetchStub(async () => new Response(JSON.stringify({
+    data: null,
+    errors: [{ message: 'Discussion access denied' }]
+  }), {
+    status: 200,
+    headers: { 'Content-Type': 'application/json' }
+  }))
+
+  try {
+    await assert.rejects(loadPlannerState(env), /GitHub GraphQL error: Discussion access denied/)
+    assert.equal(capturedErrors.entries.length, 1)
+    assert.equal(capturedErrors.entries[0][1].operation, 'GetRepository')
+    assert.equal(capturedErrors.entries[0][1].status, 200)
+    assert.equal(capturedErrors.entries[0][1].detail, 'Discussion access denied')
+  } finally {
+    restoreFetch()
+    capturedErrors.restore()
   }
 })

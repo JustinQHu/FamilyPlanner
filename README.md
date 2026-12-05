@@ -46,6 +46,9 @@ npm install
 npm run dev
 ```
 
+> Page Page protection and data persistence requires serverless functions to handle the logic.  To fully run the app locally, refer to Run Locally with Pages Functions. 
+> Alternatively,  use feature flag `feature-flags.js` to disable them and run a local version.
+
 Vite will print the local development URL in the terminal.
 
 ### Production Build
@@ -100,6 +103,8 @@ Both switches default to `true`. GitHub Discussion persistence is only active wh
 The feature switches are code configuration, not a settings screen. Change the booleans and rebuild/redeploy to apply the selected behavior. With both switches off, no passcode or GitHub credentials are needed.
 
 On first load, the app creates a Discussion with the configured title if one does not already exist in the selected category. It stores pending activities and completed activities/counts as JSON in the Discussion body. Use a new title (for example, `FamilyPlanner Data`) rather than reusing the old page's Discussion: its separate todo/wait-list format is not migrated, and spinner selection is not persisted.
+
+If the app reports that the configured Discussion has content but no FamilyPlanner JSON block, it found an existing Discussion with that exact title/category but could not recognize its body. To avoid destroying existing content, the app will not replace it automatically. Set `DISCUSSION_TITLE` to a new, unused title, or migrate the Discussion body to the FamilyPlanner JSON format.
 
 Discussion visibility follows the repository's visibility. Use a private repository if the planner data should not be public. The GitHub token, passcode, and session signing key must only be stored as Cloudflare secrets; never put them in Vite environment variables or frontend code. Add a Cloudflare rate-limiting rule for `POST /api/auth/login` to limit passcode guessing.
 
