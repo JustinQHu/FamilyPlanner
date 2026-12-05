@@ -75,13 +75,13 @@ The Vite development server and preview server do not run the Cloudflare Worker.
 
 The app is deployed as a Cloudflare Worker named `familyplanner`, with Vite's output in `dist/` served as static assets. The build also compiles the existing `functions/` routes into a Worker script, preserving the passcode middleware and GitHub Discussion API. Wrangler runs the Worker before serving assets so the planner page and its bundles stay protected; the welcome page remains public.
 
-The Worker name is set in [`wrangler.jsonc`](./wrangler.jsonc). If your existing Worker uses a different name, change it there before deploying. The manual workflow deploys a separate Worker named `familyplanner-manual-preview`.
+The Worker name is set in [`wrangler.jsonc`](./wrangler.jsonc). If your existing Worker uses a different name, change it there before deploying. Manual workflow runs upload a version of the existing `familyplanner` Worker and expose it at the `manual-preview-familyplanner` Version URL.
 
 ### GitHub Discussion
 
 1. Enable Discussions for the repository and create or select the configured category.
 2. Create a fine-grained GitHub token scoped to that repository with **Discussions: Read and write** permission.
-3. Configure the following under the Cloudflare Worker project's **Settings → Variables and Secrets** for production. Configure them separately for the `familyplanner-manual-preview` Worker if you use manual preview deployments:
+3. Configure the following under the Cloudflare Worker's **Settings → Variables and Secrets**:
 
 | Name | Type | Purpose |
 | --- | --- | --- |
@@ -150,7 +150,9 @@ The site leaves the welcome page at `/` public and checks a signed, eight-hour, 
 
 The GitHub Actions workflow at [`.github/workflows/deploy-cloudflare-workers.yml`](./.github/workflows/deploy-cloudflare-workers.yml) runs on every push to `main`. It installs the locked dependencies, runs the tests, builds the site and Worker bundle, then deploys the `familyplanner` Worker.
 
-You can also run it manually from **GitHub → Actions → Deploy to Cloudflare Workers → Run workflow**. Enter a branch name, tag, or commit SHA in `source_ref`; manual runs deploy to the separate `familyplanner-manual-preview` Worker and leave production unchanged. Its `workers.dev` URL is available in the Worker dashboard. Configure preview secrets separately, and use a test GitHub repository/token to avoid changing production planner data.
+You can also run it manually from **GitHub → Actions → Deploy to Cloudflare Workers → Run workflow**. Enter a branch name, tag, or commit SHA in `source_ref`; manual runs upload that source as a Worker version without changing the production deployment. Visit the stable alias [manual-preview-familyplanner.geek-huqijun.workers.dev](https://manual-preview-familyplanner.geek-huqijun.workers.dev).
+
+**Version URLs use the production Worker's variables, secrets, and bindings.** The preview version can read and write the production GitHub Discussion. Only upload trusted refs, and be aware that testing planner changes can change live data. The version URL is public when enabled in Cloudflare; the app's passcode gate still applies.
 
 In the GitHub repository, open **Settings → Secrets and variables → Actions** and configure:
 
