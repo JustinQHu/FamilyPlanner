@@ -37,7 +37,7 @@ const handleDelete = () => {
     <button
       type="button"
       class="remove-button"
-      aria-label="Remove {{ name }}"
+      :aria-label="`Remove ${name}`"
       @click="handleDelete"
     >
       ×
@@ -53,9 +53,9 @@ const handleDelete = () => {
   gap: 0.75rem;
   min-height: 52px;
   padding: 0.75rem 0.75rem 0.75rem 1rem;
-  border: 1px solid #e8decf;
+  border: 1px solid var(--color-border);
   border-radius: 12px;
-  background: #fffdf8;
+  background: var(--color-surface);
 }
 
 .item-details {
@@ -65,13 +65,13 @@ const handleDelete = () => {
 }
 
 .item-name {
-  color: #34443a;
+  color: var(--color-text);
   font-weight: 700;
   overflow-wrap: anywhere;
 }
 
 .count-badge {
-  color: #8d9288;
+  color: var(--color-text-muted);
   font-size: 0.78rem;
   font-weight: 800;
 }
@@ -82,15 +82,15 @@ const handleDelete = () => {
   flex: 0 0 34px;
   border: 0;
   border-radius: 50%;
-  background: #f4ebe2;
-  color: #9a5c46;
+  background: var(--color-berry-soft);
+  color: var(--color-berry-ink);
   font-size: 1.35rem;
   line-height: 1;
   cursor: pointer;
 }
 
 .remove-button:hover {
-  background: #efdaca;
+  background: var(--color-berry-border);
 }
 </style>
     

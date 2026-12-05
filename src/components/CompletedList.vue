@@ -52,10 +52,12 @@ const moveBack = (item) => {
   height: clamp(520px, calc(100vh - 170px), 720px);
   padding: 1.25rem;
   flex-direction: column;
-  border: 1px solid #eadfd0;
+  border: 1px solid var(--color-border);
   border-radius: 20px;
-  background: #fffdf8;
-  box-shadow: 0 12px 28px rgba(91, 70, 47, 0.08);
+  background:
+    linear-gradient(90deg, var(--color-secondary), var(--color-berry)) top / 100% 5px no-repeat,
+    var(--color-surface);
+  box-shadow: var(--shadow-panel);
   overflow: hidden;
 }
 
@@ -68,7 +70,7 @@ const moveBack = (item) => {
 
 .eyebrow {
   margin-bottom: 0.15rem;
-  color: #a36e4d;
+  color: var(--color-berry-ink);
   font-size: 0.78rem;
   font-weight: 800;
   letter-spacing: 0.12em;
@@ -76,7 +78,7 @@ const moveBack = (item) => {
 }
 
 h2 {
-  color: #34443a;
+  color: var(--color-heading);
   font-size: 1.35rem;
   font-weight: 800;
 }
@@ -87,8 +89,8 @@ h2 {
   height: 38px;
   place-items: center;
   border-radius: 50%;
-  background: #edf1e4;
-  color: #58705f;
+  background: var(--color-secondary-soft);
+  color: var(--color-secondary);
   font-weight: 800;
 }
 
@@ -108,10 +110,10 @@ h2 {
   gap: 0.75rem;
   min-height: 52px;
   padding: 0.75rem 1rem;
-  border: 1px solid #dfe5d7;
+  border: 1px solid var(--color-secondary-border);
   border-radius: 12px;
-  background: #f4f6ed;
-  color: #58705f;
+  background: var(--color-secondary-soft);
+  color: var(--color-secondary);
   font-weight: 700;
 }
 
@@ -127,7 +129,7 @@ h2 {
 }
 
 .completed-count {
-  color: #8d9288;
+  color: var(--color-text-muted);
   font-size: 0.78rem;
 }
 
@@ -138,7 +140,7 @@ h2 {
   flex: 0 0 28px;
   place-items: center;
   border-radius: 50%;
-  background: #71866e;
+  background: var(--color-secondary);
   color: white;
   font-size: 0.85rem;
 }
@@ -146,17 +148,17 @@ h2 {
 .move-back-button {
   min-height: 44px;
   padding: 0.6rem 0.65rem;
-  border: 1px solid #bdcbbd;
+  border: 1px solid var(--color-secondary-border);
   border-radius: 9px;
-  background: #fffdf8;
-  color: #58705f;
+  background: var(--color-surface);
+  color: var(--color-secondary);
   font-size: 0.82rem;
   font-weight: 800;
   cursor: pointer;
 }
 
 .move-back-button:hover:not(:disabled) {
-  background: #edf1e4;
+  background: var(--color-secondary-soft);
 }
 
 .move-back-button:disabled {
@@ -170,7 +172,7 @@ h2 {
   min-height: 220px;
   place-content: center;
   text-align: center;
-  color: #8d9288;
+  color: var(--color-text-muted);
 }
 
 .empty-state span {

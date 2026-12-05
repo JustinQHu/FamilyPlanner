@@ -115,10 +115,12 @@ const completeSelected = () => {
 .panel {
   height: clamp(520px, calc(100vh - 170px), 720px);
   padding: 1.25rem;
-  border: 1px solid #eadfd0;
+  border: 1px solid var(--color-border);
   border-radius: 20px;
-  background: #fffdf8;
-  box-shadow: 0 12px 28px rgba(91, 70, 47, 0.08);
+  background:
+    linear-gradient(90deg, var(--color-sun), var(--color-secondary)) top / 100% 5px no-repeat,
+    var(--color-surface);
+  box-shadow: var(--shadow-panel);
   overflow: hidden;
 }
 
@@ -128,7 +130,7 @@ const completeSelected = () => {
 
 .eyebrow {
   margin-bottom: 0.15rem;
-  color: #a36e4d;
+  color: var(--color-secondary);
   font-size: 0.78rem;
   font-weight: 800;
   letter-spacing: 0.12em;
@@ -136,7 +138,7 @@ const completeSelected = () => {
 }
 
 h2 {
-  color: #34443a;
+  color: var(--color-heading);
   font-size: 1.35rem;
   font-weight: 800;
 }
@@ -149,10 +151,10 @@ h2 {
   min-height: 42px;
   margin-bottom: 0.75rem;
   padding: 0.55rem 0.75rem;
-  border: 1px solid #edcba2;
+  border: 1px solid var(--color-sun-border);
   border-radius: 11px;
-  background: #fff3df;
-  color: #9a5c46;
+  background: var(--color-sun-soft);
+  color: var(--color-sun-ink);
 }
 
 .next-todo-label {
@@ -164,7 +166,7 @@ h2 {
 
 .next-todo-banner strong {
   min-width: 0;
-  color: #34443a;
+  color: var(--color-heading);
   overflow: hidden;
   text-align: right;
   text-overflow: ellipsis;
@@ -184,23 +186,53 @@ h2 {
   position: absolute;
   width: 220px;
   height: 220px;
-  border: 12px solid #e7b96f;
   border-radius: 50%;
-  box-shadow: inset 0 0 0 10px #fffaf0, 0 8px 20px rgba(133, 96, 54, 0.12);
+  box-shadow: 0 8px 20px rgba(120, 72, 40, 0.14);
+}
+
+.ring::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    var(--color-primary),
+    var(--color-sun),
+    var(--color-secondary),
+    var(--color-sky),
+    var(--color-berry),
+    var(--color-primary)
+  );
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 12px), #000 calc(100% - 11px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 12px), #000 calc(100% - 11px));
 }
 
 .ring-dot {
   position: absolute;
   width: 18px;
   height: 18px;
-  border: 4px solid #fffdf8;
+  border: 4px solid var(--color-surface);
   border-radius: 50%;
-  background: #b66f50;
 }
 
-.ring-dot-one { top: 12px; left: 50%; }
-.ring-dot-two { right: 18px; bottom: 38px; }
-.ring-dot-three { left: 18px; bottom: 38px; }
+.ring-dot-one {
+  top: 12px;
+  left: 50%;
+  background: var(--color-primary);
+}
+
+.ring-dot-two {
+  right: 18px;
+  bottom: 38px;
+  background: var(--color-sun);
+}
+
+.ring-dot-three {
+  left: 18px;
+  bottom: 38px;
+  background: var(--color-secondary);
+}
 
 .spinning .ring {
   animation: spin 0.7s linear infinite;
@@ -215,26 +247,27 @@ h2 {
   padding: 1.25rem;
   place-items: center;
   border-radius: 50%;
-  background: #fffdf8;
+  background: var(--color-surface);
+  box-shadow: 0 6px 18px rgba(120, 72, 40, 0.08);
   text-align: center;
   transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
 }
 
 .selection-picked {
-  border: 3px solid #c77a55;
-  box-shadow: 0 0 0 8px rgba(231, 185, 111, 0.28), 0 12px 24px rgba(133, 96, 54, 0.16);
+  border: 3px solid var(--color-primary);
+  box-shadow: 0 0 0 8px rgba(255, 197, 61, 0.32), 0 12px 24px rgba(120, 72, 40, 0.18);
   transform: scale(1.06);
 }
 
 .selected-name {
-  color: #5e7d68;
+  color: var(--color-secondary);
   font-size: 1.2rem;
   font-weight: 850;
   overflow-wrap: anywhere;
 }
 
 .placeholder {
-  color: #9a9284;
+  color: var(--color-text-muted);
   font-size: 0.9rem;
 }
 
@@ -249,16 +282,27 @@ h2 {
 
 .spin-button {
   border: 0;
-  background: #c77a55;
+  background: var(--color-primary);
   color: white;
-  box-shadow: 0 5px 0 #a85f43;
+  box-shadow: var(--shadow-button);
+}
+
+.spin-button:hover:not(:disabled) {
+  background: var(--color-primary-hover);
 }
 
 .complete-button {
   margin-top: 0.65rem;
-  border: 1px solid #bdcbbd;
-  background: #edf1e4;
-  color: #4d6d58;
+  border: 1px solid transparent;
+  background: var(--color-secondary-soft);
+  color: var(--color-secondary);
+}
+
+.probability-note {
+  margin-top: 0.65rem;
+  color: var(--color-text-muted);
+  font-size: 0.82rem;
+  text-align: center;
 }
 
 button:disabled {

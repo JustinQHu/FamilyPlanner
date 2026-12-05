@@ -43,10 +43,12 @@ const todoListStore = useTodoListStore()
   height: clamp(520px, calc(100vh - 170px), 720px);
   padding: 1.25rem;
   flex-direction: column;
-  border: 1px solid #eadfd0;
+  border: 1px solid var(--color-border);
   border-radius: 20px;
-  background: #fffdf8;
-  box-shadow: 0 12px 28px rgba(91, 70, 47, 0.08);
+  background:
+    linear-gradient(90deg, var(--color-primary), var(--color-sun)) top / 100% 5px no-repeat,
+    var(--color-surface);
+  box-shadow: var(--shadow-panel);
   overflow: hidden;
 }
 
@@ -59,7 +61,7 @@ const todoListStore = useTodoListStore()
 
 .eyebrow {
   margin-bottom: 0.15rem;
-  color: #a36e4d;
+  color: var(--color-primary-hover);
   font-size: 0.78rem;
   font-weight: 800;
   letter-spacing: 0.12em;
@@ -67,7 +69,7 @@ const todoListStore = useTodoListStore()
 }
 
 h2 {
-  color: #34443a;
+  color: var(--color-heading);
   font-size: 1.35rem;
   font-weight: 800;
 }
@@ -78,8 +80,8 @@ h2 {
   height: 38px;
   place-items: center;
   border-radius: 50%;
-  background: #edf1e4;
-  color: #58705f;
+  background: var(--color-primary-soft);
+  color: var(--color-primary-ink);
   font-weight: 800;
 }
 
@@ -100,7 +102,7 @@ h2 {
   min-height: 220px;
   place-content: center;
   text-align: center;
-  color: #8d9288;
+  color: var(--color-text-muted);
 }
 
 .empty-state span {

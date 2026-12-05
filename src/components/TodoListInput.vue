@@ -42,9 +42,9 @@ const handleAdd = () => {
   align-items: center;
   gap: 0.5rem;
   padding: 0.45rem;
-  border: 1px solid #e8decf;
+  border: 1px solid var(--color-border);
   border-radius: 13px;
-  background: #f8f5ed;
+  background: var(--color-surface-soft);
 }
 
 .todo-input {
@@ -54,27 +54,32 @@ const handleAdd = () => {
   border: 0;
   outline: 0;
   background: transparent;
-  color: #34443a;
+  color: var(--color-text);
   font-size: 0.95rem;
+}
+
+.todo-input::placeholder {
+  color: var(--color-text-muted);
+  opacity: 1;
 }
 
 .todo-input:focus {
   border-radius: 8px;
-  box-shadow: 0 0 0 3px rgba(86, 126, 103, 0.16);
+  box-shadow: 0 0 0 3px rgba(206, 67, 41, 0.16);
 }
 
 .add-button {
   padding: 0.65rem 0.85rem;
   border: 0;
   border-radius: 9px;
-  background: #5e7d68;
+  background: var(--color-secondary);
   color: white;
   font-weight: 800;
   cursor: pointer;
 }
 
 .add-button:hover {
-  background: #4d6d58;
+  background: var(--color-secondary-hover);
 }
 
 .sr-only {

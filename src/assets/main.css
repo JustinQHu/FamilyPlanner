@@ -2,16 +2,61 @@
 
 :root {
   font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  color: #34443a;
-  background: #f7f3ea;
+
+  /* Sunny Saturday palette */
+  --color-background: #fff8ec;
+  --color-surface: #fffdf8;
+  --color-surface-soft: #fff4e3;
+  --color-text: #34302b;
+  --color-text-muted: #6e675e;
+  --color-heading: #2e2a26;
+  --color-border: #f0e2d0;
+  --color-border-strong: #e3cdb4;
+
+  --color-primary: #ce4329;
+  --color-primary-hover: #b93a22;
+  --color-primary-ink: #a3321c;
+  --color-primary-soft: #ffe3d9;
+
+  --color-secondary: #0b7a6e;
+  --color-secondary-hover: #09665c;
+  --color-secondary-soft: #ddf5f0;
+  --color-secondary-border: #b9e5dd;
+
+  --color-sun: #ffc53d;
+  --color-sun-soft: #fff4d6;
+  --color-sun-ink: #8a5a00;
+  --color-sun-border: #f2d28f;
+
+  --color-berry: #c2417a;
+  --color-berry-ink: #9e2a5e;
+  --color-berry-soft: #fce4ef;
+  --color-berry-border: #f3c3d8;
+
+  --color-sky: #4a9fe0;
+
+  --color-danger: #a3321c;
+  --color-danger-soft: #ffe8e1;
+  --color-danger-border: #f5c2b5;
+
+  --color-focus-ring: rgba(206, 67, 41, 0.38);
+  --shadow-panel: 0 12px 28px rgba(120, 72, 40, 0.1);
+  --shadow-button: 0 5px 0 var(--color-primary-ink);
+
+  color: var(--color-text);
+  background: var(--color-background);
 }
 
 body {
   min-width: 320px;
   min-height: 100vh;
+  color: var(--color-text);
   background:
-    radial-gradient(circle at 10% 10%, rgba(231, 185, 111, 0.16), transparent 24rem),
-    linear-gradient(135deg, #faf7ef 0%, #f3eee3 100%);
+    radial-gradient(circle at 10% 8%, rgba(255, 197, 61, 0.22), transparent 26rem),
+    radial-gradient(circle at 92% 4%, rgba(18, 181, 164, 0.13), transparent 24rem),
+    radial-gradient(circle at 82% 92%, rgba(194, 65, 122, 0.07), transparent 28rem),
+    linear-gradient(135deg, #fffbf4 0%, #fff3e6 60%, #effaf6 100%);
+  background-attachment: fixed;
 }
 
 button,
@@ -21,7 +66,7 @@ input {
 
 button:focus-visible,
 input:focus-visible {
-  outline: 3px solid rgba(193, 122, 85, 0.35);
+  outline: 3px solid var(--color-focus-ring);
   outline-offset: 2px;
 }
 

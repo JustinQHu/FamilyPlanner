@@ -121,7 +121,7 @@ onMounted(() => {
 
 .welcome {
   margin-bottom: 0.15rem;
-  color: #a36e4d;
+  color: var(--color-primary-hover);
   font-size: 0.82rem;
   font-weight: 800;
   letter-spacing: 0.12em;
@@ -129,7 +129,7 @@ onMounted(() => {
 }
 
 h1 {
-  color: #34443a;
+  color: var(--color-heading);
   font-size: clamp(2rem, 5vw, 3.25rem);
   font-weight: 850;
   letter-spacing: -0.04em;
@@ -151,24 +151,24 @@ h1 {
 .retry-button {
   min-height: 38px;
   padding: 0.5rem 0.8rem;
-  border: 1px solid #bdcbbd;
+  border: 1px solid transparent;
   border-radius: 9px;
-  background: #edf1e4;
-  color: #4d6d58;
+  background: var(--color-secondary-soft);
+  color: var(--color-secondary);
   font-size: 0.85rem;
   font-weight: 800;
   cursor: pointer;
 }
 
 .sync-status {
-  color: #657166;
+  color: var(--color-text-muted);
   font-size: 0.84rem;
   font-weight: 700;
 }
 
 .local-mode-note {
   margin: 0 auto 1rem;
-  color: #8d6a4d;
+  color: var(--color-primary-ink);
   font-size: 0.9rem;
   text-align: center;
 }
@@ -184,12 +184,12 @@ h1 {
   place-content: center;
   gap: 0.6rem;
   text-align: center;
-  color: #657166;
+  color: var(--color-text-muted);
 }
 
 .error-title,
 .sync-error strong {
-  color: #9a5c46;
+  color: var(--color-danger);
   font-weight: 800;
 }
 
@@ -204,10 +204,10 @@ h1 {
   gap: 1rem;
   margin-bottom: 1rem;
   padding: 0.85rem 1rem;
-  border: 1px solid #e8c1ad;
+  border: 1px solid var(--color-danger-border);
   border-radius: 12px;
-  background: #fff3ed;
-  color: #6a5145;
+  background: var(--color-danger-soft);
+  color: var(--color-text);
 }
 
 .sync-error div:first-child {
@@ -222,7 +222,9 @@ h1 {
 }
 
 .retry-button.secondary {
-  background: #fffdf8;
+  border-color: var(--color-border-strong);
+  background: var(--color-surface);
+  color: var(--color-text);
 }
 
 .planner-grid {
