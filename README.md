@@ -62,7 +62,7 @@ The compiled application is written to `dist/`.
 npm run preview
 ```
 
-The Vite development server and preview server do not run Cloudflare Pages Functions. The passcode gate and GitHub sync are provided by those Functions in the Cloudflare Pages deployment.
+The Vite development server and preview server do not run Cloudflare Pages Functions. When enabled, the passcode gate and GitHub sync are provided by those Functions in the Cloudflare Pages deployment.
 
 ## Cloudflare Pages Setup
 
@@ -83,6 +83,21 @@ The project is deployed as a static Vite site with Pages Functions in the same C
 | `GITHUB_REPO` | Variable | Repository name. |
 | `DISCUSSION_CATEGORY` | Variable | Exact Discussion category name. |
 | `DISCUSSION_TITLE` | Variable | Exact title reserved for planner data. |
+
+### Feature Switches
+
+Edit [`feature-flags.js`](./functions/_lib/feature-flags.js) to turn the two features on or off, then rebuild/redeploy the app:
+
+```js
+export const FEATURE_FLAGS = Object.freeze({
+  passcodeProtectionEnabled: true,
+  githubDiscussionPersistenceEnabled: true
+})
+```
+
+Both switches default to `true`. GitHub Discussion persistence is only active when **both** switches are enabled. If passcode protection is off, the app automatically disables the Discussion API even if persistence is set to `true`; this prevents public, unauthenticated writes using the server-held GitHub token. If persistence is off, the planner runs without GitHub sync. In either local-only mode, changes remain in memory and are lost when the page is reloaded.
+
+The feature switches are code configuration, not a settings screen. Change the booleans and rebuild/redeploy to apply the selected behavior. With both switches off, no passcode or GitHub credentials are needed.
 
 On first load, the app creates a Discussion with the configured title if one does not already exist in the selected category. It stores pending activities and completed activities/counts as JSON in the Discussion body. Use a new title (for example, `FamilyPlanner Data`) rather than reusing the old page's Discussion: its separate todo/wait-list format is not migrated, and spinner selection is not persisted.
 
@@ -164,5 +179,7 @@ src/
 
 functions/
 ├── _middleware.js           # Whole-site passcode session gate
+├── _lib/
+│   └── feature-flags.js     # Shared feature switches
 └── api/                     # Auth and GitHub Discussion routes
 ```

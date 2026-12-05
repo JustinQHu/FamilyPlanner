@@ -4,6 +4,7 @@ import TodoList from './components/TodoList.vue'
 import Spinner from './components/Spinner.vue'
 import CompletedList from './components/CompletedList.vue'
 import { usePlannerSync } from './services/plannerSync'
+import { FEATURE_FLAGS } from '../functions/_lib/feature-flags.js'
 
 const {
   isReady,
@@ -18,6 +19,9 @@ const {
 const reloadPage = () => window.location.reload()
 
 const syncStatusText = {
+  disabled: FEATURE_FLAGS.githubDiscussionPersistenceEnabled
+    ? 'GitHub sync needs passcode protection'
+    : 'GitHub persistence is off',
   loading: 'Loading shared planner…',
   pending: 'Changes waiting to sync…',
   saving: 'Saving to GitHub…',
@@ -34,7 +38,7 @@ onMounted(() => {
     <header class="app-header">
       <p class="welcome">Make a little memory today</p>
       <h1>FamilyPlanner</h1>
-      <div v-if="isReady" class="header-tools">
+      <div v-if="isReady && FEATURE_FLAGS.passcodeProtectionEnabled" class="header-tools">
         <span class="sync-status" role="status" aria-live="polite">
           {{ syncStatusText[status] || 'Planner sync needs attention' }}
         </span>
@@ -48,6 +52,10 @@ onMounted(() => {
         </button>
       </div>
     </header>
+
+    <p v-if="status === 'disabled'" class="local-mode-note">
+      {{ syncStatusText.disabled }}. Planner changes are not saved to GitHub.
+    </p>
 
     <div v-if="!isReady" class="load-state" role="status" aria-live="polite">
       <p v-if="status === 'loading'">Loading the shared planner…</p>
@@ -138,6 +146,13 @@ h1 {
   color: #657166;
   font-size: 0.84rem;
   font-weight: 700;
+}
+
+.local-mode-note {
+  margin: 0 auto 1rem;
+  color: #8d6a4d;
+  font-size: 0.9rem;
+  text-align: center;
 }
 
 .lock-button,

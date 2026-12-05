@@ -1,7 +1,14 @@
 import { errorMessage, jsonResponse } from '../_lib/http.js'
+import { isGitHubDiscussionPersistenceEnabled } from '../_lib/feature-flags.js'
 import { loadPlannerState, savePlannerState } from '../_lib/github-discussion.js'
 
+function persistenceDisabledResponse() {
+  return jsonResponse({ error: 'GitHub Discussion persistence is disabled by feature configuration.' }, 503)
+}
+
 export async function onRequestGet({ env }) {
+  if (!isGitHubDiscussionPersistenceEnabled()) return persistenceDisabledResponse()
+
   try {
     const result = await loadPlannerState(env)
     return jsonResponse({ state: result.state })
@@ -11,6 +18,8 @@ export async function onRequestGet({ env }) {
 }
 
 export async function onRequestPut({ request, env }) {
+  if (!isGitHubDiscussionPersistenceEnabled()) return persistenceDisabledResponse()
+
   if (!request.headers.get('Content-Type')?.toLowerCase().startsWith('application/json')) {
     return jsonResponse({ error: 'Expected a JSON planner update.' }, 415)
   }

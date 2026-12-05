@@ -1,4 +1,5 @@
 import { hasValidSession, isValidAuthConfiguration } from './_lib/auth.js'
+import { FEATURE_FLAGS } from './_lib/feature-flags.js'
 import { jsonResponse } from './_lib/http.js'
 
 const LOGIN_PAGE = `<!doctype html>
@@ -74,11 +75,42 @@ const LOGIN_PAGE = `<!doctype html>
   </body>
 </html>`
 
+async function addSecurityHeaders(response) {
+  const headers = new Headers(response.headers)
+  headers.set('X-Content-Type-Options', 'nosniff')
+  headers.set('X-Frame-Options', 'DENY')
+  headers.set('Referrer-Policy', 'no-referrer')
+  headers.set(
+    'Content-Security-Policy',
+    "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' data:; connect-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:"
+  )
+  if (headers.get('Content-Type')?.startsWith('text/html')) {
+    headers.set('Cache-Control', 'private, no-store')
+  }
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers
+  })
+}
+
 export async function onRequest(context) {
   const { request, env } = context
   const pathname = new URL(request.url).pathname
 
-  if (pathname === '/api/auth/login') return context.next()
+  if (pathname === '/api/auth/login') {
+    if (!FEATURE_FLAGS.passcodeProtectionEnabled) {
+      return jsonResponse({ error: 'Passcode protection is disabled.' }, 404)
+    }
+    return context.next()
+  }
+
+  if (!FEATURE_FLAGS.passcodeProtectionEnabled) {
+    if (pathname.startsWith('/api/')) {
+      return jsonResponse({ error: 'API access is disabled when passcode protection is off.' }, 404)
+    }
+    return addSecurityHeaders(await context.next())
+  }
 
   if (!isValidAuthConfiguration(env)) {
     if (pathname.startsWith('/api/')) {
@@ -91,23 +123,7 @@ export async function onRequest(context) {
   }
 
   if (await hasValidSession(request, env.SESSION_SECRET)) {
-    const response = await context.next()
-    const headers = new Headers(response.headers)
-    headers.set('X-Content-Type-Options', 'nosniff')
-    headers.set('X-Frame-Options', 'DENY')
-    headers.set('Referrer-Policy', 'no-referrer')
-    headers.set(
-      'Content-Security-Policy',
-      "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' data:; connect-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:"
-    )
-    if (headers.get('Content-Type')?.startsWith('text/html')) {
-      headers.set('Cache-Control', 'private, no-store')
-    }
-    return new Response(response.body, {
-      status: response.status,
-      statusText: response.statusText,
-      headers
-    })
+    return addSecurityHeaders(await context.next())
   }
 
   if (pathname.startsWith('/api/')) {

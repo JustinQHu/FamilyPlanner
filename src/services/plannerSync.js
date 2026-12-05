@@ -1,6 +1,7 @@
 import { ref } from 'vue'
 import { useCompletedListStore } from '@/stores/CompletedList'
 import { useTodoListStore } from '@/stores/TodoList'
+import { FEATURE_FLAGS, isGitHubDiscussionPersistenceEnabled } from '../../functions/_lib/feature-flags.js'
 
 async function readResponse(response) {
   let result
@@ -28,6 +29,7 @@ export function usePlannerSync() {
   const errorMessage = ref('')
   const hasConflict = ref(false)
   const revision = ref(null)
+  const persistenceEnabled = isGitHubDiscussionPersistenceEnabled()
 
   let saveTimer
   let isSaving = false
@@ -55,6 +57,12 @@ export function usePlannerSync() {
   }
 
   async function loadPlannerData() {
+    if (!persistenceEnabled) {
+      isReady.value = true
+      status.value = 'disabled'
+      return
+    }
+
     if (saveTimer) window.clearTimeout(saveTimer)
     isReady.value = false
     status.value = 'loading'
@@ -138,6 +146,8 @@ export function usePlannerSync() {
   }
 
   async function lockPlanner() {
+    if (!FEATURE_FLAGS.passcodeProtectionEnabled) return
+
     if (
       status.value === 'error'
       && !window.confirm('Some planner changes may not be synced. Lock the planner anyway?')
