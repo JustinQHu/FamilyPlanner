@@ -146,6 +146,8 @@ The site checks a signed, eight-hour, `HttpOnly` session before serving the app 
 
 The GitHub Actions workflow at [`.github/workflows/deploy-cloudflare-pages.yml`](./.github/workflows/deploy-cloudflare-pages.yml) runs on every push to `main`. It installs the locked dependencies, runs the tests, builds the site, and deploys `dist/` and the Pages Functions to the production Cloudflare Pages branch.
 
+You can also run it manually from **GitHub → Actions → Deploy to Cloudflare Pages → Run workflow**. Enter a branch name, tag, or commit SHA in `source_ref`; manual runs deploy to the Cloudflare Pages `manual-preview` branch, leaving production unchanged. The resulting site is available at the `manual-preview` Pages preview URL. Ensure preview deployments are enabled for the Pages project.
+
 In the GitHub repository, open **Settings → Secrets and variables → Actions** and configure:
 
 | Name | Type | Purpose |
