@@ -1,5 +1,8 @@
 name: Deploy to Cloudflare Workers
 
+env:
+  APP_VERSION: "1.0.1"
+
 on:
   push:
     branches:
@@ -21,6 +24,8 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    outputs:
+      app_version: ${{ steps.app_version.outputs.value }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -57,3 +62,31 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           command: versions upload --preview-alias manual-preview
+
+      - name: Expose app version
+        id: app_version
+        run: echo "value=$APP_VERSION" >> "$GITHUB_OUTPUT"
+
+  release:
+    name: Create GitHub release
+    needs: deploy
+    if: github.event_name == 'push' && needs.deploy.outputs.app_version != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          APP_VERSION: ${{ needs.deploy.outputs.app_version }}
+        run: |
+          if gh release view "$APP_VERSION" >/dev/null 2>&1; then
+            echo "Release $APP_VERSION already exists; skipping."
+            exit 0
+          fi
+
+          gh release create "$APP_VERSION" \
+            --target "$GITHUB_SHA" \
+            --title "$APP_VERSION" \
+            --generate-notes

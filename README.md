@@ -154,6 +154,8 @@ You can also run it manually from **GitHub → Actions → Deploy to Cloudflare 
 
 **Version URLs use the production Worker's variables, secrets, and bindings.** The preview version can read and write the production GitHub Discussion. Only upload trusted refs, and be aware that testing planner changes can change live data. The version URL is public when enabled in Cloudflare; the app's passcode gate still applies.
 
+To create a GitHub Release after a successful production deployment, set `APP_VERSION` near the top of the workflow file (for example, `"1.0.0"`). The workflow creates a release titled `1.0.0` with the matching `1.0.0` tag, targeting the deployed commit. Leave it empty to disable release creation. Manual preview runs do not create releases, and an existing release with that version is left unchanged.
+
 In the GitHub repository, open **Settings → Secrets and variables → Actions** and configure:
 
 | Name | Type | Purpose |
