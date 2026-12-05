@@ -31,8 +31,10 @@ FamilyPlanner is a responsive Vue 3 activity picker for families. It helps you m
 
 ### Requirements
 
-- Node.js `^20.19.0` or `>=22.12.0`
+- Node.js `>=22.12.0` (Node 26 LTS is the project default and is used by CI)
 - npm
+
+If you use nvm, run `nvm install && nvm use` from the project root to use the version in `.nvmrc`.
 
 ### Install
 
