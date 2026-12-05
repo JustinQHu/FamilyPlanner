@@ -104,7 +104,7 @@ Both switches default to `true`. GitHub Discussion persistence is only active wh
 
 The feature switches are code configuration, not a settings screen. Change the booleans and rebuild/redeploy to apply the selected behavior. With both switches off, no passcode or GitHub credentials are needed.
 
-On first load, the app creates a Discussion with the configured title if one does not already exist in the selected category. It stores pending activities and completed activities/counts as JSON in the Discussion body. Use a new title (for example, `FamilyPlanner Data`) rather than reusing the old page's Discussion: its separate todo/wait-list format is not migrated, and spinner selection is not persisted.
+On first load, the app creates a Discussion with the configured title if one does not already exist in the selected category. It stores pending activities, completed activities/counts, and the spinner's selected activity as JSON in the Discussion body. Use a new title (for example, `FamilyPlanner Data`) rather than reusing the old page's Discussion: its separate todo/wait-list format is not migrated.
 
 If the app reports that the configured Discussion has content but no FamilyPlanner JSON block, it found an existing Discussion with that exact title/category but could not recognize its body. To avoid destroying existing content, the app will not replace it automatically. Set `DISCUSSION_TITLE` to a new, unused title, or migrate the Discussion body to the FamilyPlanner JSON format.
 

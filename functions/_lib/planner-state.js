@@ -2,6 +2,7 @@ export const EMPTY_PLANNER_STATE = Object.freeze({
   version: 1,
   pendingItems: [],
   completedItems: [],
+  selectedItem: null,
   updatedAt: null
 })
 
@@ -40,10 +41,24 @@ export function validatePlannerState(value) {
     throw new Error('Planner data has an invalid update time.')
   }
 
+  const pendingItems = normalizeItems(value.pendingItems, 'Pending activities')
+  const selectedItem = value.selectedItem ?? null
+  if (
+    selectedItem !== null
+    && (
+      typeof selectedItem !== 'string'
+      || !selectedItem.trim()
+      || !pendingItems.some(({ name }) => name === selectedItem.trim())
+    )
+  ) {
+    throw new Error('The selected spinner activity must match a pending activity.')
+  }
+
   return {
     version: 1,
-    pendingItems: normalizeItems(value.pendingItems, 'Pending activities'),
+    pendingItems,
     completedItems: normalizeItems(value.completedItems, 'Completed activities'),
+    selectedItem: selectedItem?.trim() ?? null,
     updatedAt
   }
 }

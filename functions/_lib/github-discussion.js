@@ -202,6 +202,7 @@ export async function savePlannerState(env, input, expectedUpdatedAt) {
     version: 1,
     pendingItems: input.pendingItems,
     completedItems: input.completedItems,
+    selectedItem: input.selectedItem ?? null,
     updatedAt: null
   })
   const { discussionId, state: currentState } = await loadPlannerState(env)

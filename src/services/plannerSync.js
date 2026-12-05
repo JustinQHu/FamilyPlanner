@@ -1,5 +1,6 @@
 import { ref } from 'vue'
 import { useCompletedListStore } from '@/stores/CompletedList'
+import { useSpinListStore } from '@/stores/SpinList'
 import { useTodoListStore } from '@/stores/TodoList'
 import { FEATURE_FLAGS, isGitHubDiscussionPersistenceEnabled } from '../../functions/_lib/feature-flags.js'
 
@@ -24,6 +25,7 @@ async function readResponse(response) {
 export function usePlannerSync() {
   const todoListStore = useTodoListStore()
   const completedListStore = useCompletedListStore()
+  const spinListStore = useSpinListStore()
   const isReady = ref(false)
   const status = ref('loading')
   const errorMessage = ref('')
@@ -53,6 +55,11 @@ export function usePlannerSync() {
     completedListStore.$patch({
       items: state.completedItems.map(({ name, count }) => ({ name, count }))
     })
+    spinListStore.selectItem(
+      state.selectedItem
+        ? todoListStore.items.find(({ name }) => name === state.selectedItem) ?? null
+        : null
+    )
     revision.value = state.updatedAt ?? null
   }
 
@@ -81,6 +88,7 @@ export function usePlannerSync() {
       if (!isSubscribed) {
         todoListStore.$subscribe(scheduleSave, { detached: true })
         completedListStore.$subscribe(scheduleSave, { detached: true })
+        spinListStore.$subscribe(scheduleSave, { detached: true })
         isSubscribed = true
       }
     } catch (error) {
@@ -92,6 +100,7 @@ export function usePlannerSync() {
     return {
       pendingItems: todoListStore.items.map(({ name, count }) => ({ name, count })),
       completedItems: completedListStore.items.map(({ name, count }) => ({ name, count })),
+      selectedItem: spinListStore.selectedItem?.name ?? null,
       expectedUpdatedAt: revision.value
     }
   }

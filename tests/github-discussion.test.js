@@ -82,6 +82,7 @@ test('saving rejects a stale revision without updating the Discussion', async ()
     version: 1,
     pendingItems: [{ name: 'Park', count: 1 }],
     completedItems: [],
+    selectedItem: null,
     updatedAt: '2026-12-03T12:00:00.000Z'
   }
   const restoreFetch = useFetchStub(async (_url, options) => {
@@ -126,6 +127,7 @@ test('saving updates the Discussion and returns the new revision', async () => {
     version: 1,
     pendingItems: [{ name: 'Park', count: 1 }],
     completedItems: [],
+    selectedItem: null,
     updatedAt: new Date(Date.now() - 1000).toISOString()
   }
   let updatedBody
@@ -161,11 +163,65 @@ test('saving updates the Discussion and returns the new revision', async () => {
     const result = await savePlannerState(env, {
       pendingItems: [],
       completedItems: [{ name: 'Park', count: 1 }],
+      selectedItem: null,
       expectedUpdatedAt: currentState.updatedAt
     }, currentState.updatedAt)
     assert.equal(result.conflict, false)
     assert.ok(Date.parse(result.state.updatedAt) > Date.parse(currentState.updatedAt))
     assert.deepEqual(JSON.parse(updatedBody.match(/```json\s*([\s\S]*?)\s*```/)[1]), result.state)
+  } finally {
+    restoreFetch()
+  }
+})
+
+test('saving persists the selected spinner activity', async () => {
+  const currentState = {
+    version: 1,
+    pendingItems: [{ name: 'Park', count: 1 }],
+    completedItems: [],
+    selectedItem: null,
+    updatedAt: new Date(Date.now() - 1000).toISOString()
+  }
+  let updatedBody
+  const restoreFetch = useFetchStub(async (_url, options) => {
+    const request = JSON.parse(options.body)
+
+    if (request.query.includes('GetRepository')) {
+      return graphResponse({
+        repository: {
+          id: 'repository-id',
+          discussionCategories: { nodes: [{ id: 'category-id', name: 'General' }] }
+        }
+      })
+    }
+    if (request.query.includes('FindDiscussion')) {
+      return graphResponse({
+        repository: {
+          discussions: {
+            nodes: [{ id: 'discussion-id', title: env.DISCUSSION_TITLE, body: discussionBody(currentState) }],
+            pageInfo: { hasNextPage: false, endCursor: null }
+          }
+        }
+      })
+    }
+    if (request.query.includes('UpdateDiscussion')) {
+      updatedBody = request.variables.body
+      return graphResponse({ updateDiscussion: { discussion: { id: 'discussion-id' } } })
+    }
+    throw new Error('Unexpected GitHub GraphQL request.')
+  })
+
+  try {
+    await savePlannerState(env, {
+      pendingItems: [{ name: 'Park', count: 1 }],
+      completedItems: [],
+      selectedItem: 'Park',
+      expectedUpdatedAt: currentState.updatedAt
+    }, currentState.updatedAt)
+    assert.equal(
+      JSON.parse(updatedBody.match(/```json\s*([\s\S]*?)\s*```/)[1]).selectedItem,
+      'Park'
+    )
   } finally {
     restoreFetch()
   }

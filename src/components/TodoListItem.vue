@@ -1,6 +1,8 @@
 <script setup>
+import { useSpinListStore } from '@/stores/SpinList'
 import { useTodoListStore } from '@/stores/TodoList'
 
+const spinListStore = useSpinListStore()
 const todoListStore = useTodoListStore()
 
 const props = defineProps({
@@ -19,6 +21,9 @@ const props = defineProps({
 })
 
 const handleDelete = () => {
+  if (spinListStore.selectedItem?.name === props.name) {
+    spinListStore.clearSelection()
+  }
   todoListStore.deleteItem(props.index)
 }
 </script>

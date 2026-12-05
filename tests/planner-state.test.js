@@ -12,6 +12,7 @@ test('Discussion state round-trips pending and completed activity counts', () =>
     version: 1,
     pendingItems: [{ name: 'Picnic', count: 2 }],
     completedItems: [{ name: 'Museum', count: 3 }],
+    selectedItem: 'Picnic',
     updatedAt: '2026-12-03T12:00:00.000Z'
   }
 
@@ -20,6 +21,17 @@ test('Discussion state round-trips pending and completed activity counts', () =>
 
 test('an empty Discussion starts with empty planner state', () => {
   assert.deepEqual(parseDiscussionState(''), EMPTY_PLANNER_STATE)
+})
+
+test('planner data saved before spinner persistence loads with no selection', () => {
+  const legacyState = {
+    version: 1,
+    pendingItems: [{ name: 'Picnic', count: 0 }],
+    completedItems: [],
+    updatedAt: null
+  }
+
+  assert.equal(parseDiscussionState(discussionBody(legacyState)).selectedItem, null)
 })
 
 test('invalid saved activity data is rejected rather than overwritten', () => {
@@ -32,4 +44,11 @@ test('invalid saved activity data is rejected rather than overwritten', () => {
     completedItems: [],
     updatedAt: null
   }), /invalid activity/)
+  assert.throws(() => validatePlannerState({
+    version: 1,
+    pendingItems: [{ name: 'Picnic', count: 0 }],
+    completedItems: [],
+    selectedItem: 'Museum',
+    updatedAt: null
+  }), /selected spinner activity must match a pending activity/)
 })
