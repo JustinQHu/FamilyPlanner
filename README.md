@@ -135,6 +135,20 @@ Run `npm run build` again after changing Vue/frontend files so Wrangler serves t
 
 The site checks a signed, eight-hour, `HttpOnly` session before serving the app files. The **Lock planner** button ends the session. Planner data is loaded before editing is enabled, and load/save errors are shown in the app rather than silently falling back to an old local copy.
 
+## Automatic Deployment
+
+The GitHub Actions workflow at [`.github/workflows/deploy-cloudflare-pages.yml`](./.github/workflows/deploy-cloudflare-pages.yml) runs on every push to `main`. It installs the locked dependencies, runs the tests, builds the site, and deploys `dist/` and the Pages Functions to the production Cloudflare Pages branch.
+
+In the GitHub repository, open **Settings → Secrets and variables → Actions** and configure:
+
+| Name | Type | Purpose |
+| --- | --- | --- |
+| `CLOUDFLARE_API_TOKEN` | Secret | Cloudflare API token with permission to edit Pages projects in the target account. |
+| `CLOUDFLARE_ACCOUNT_ID` | Variable | Cloudflare account ID. |
+| `CLOUDFLARE_PAGES_PROJECT_NAME` | Variable | Exact name of the existing Cloudflare Pages project. |
+
+Keep the app's `PASSCODE`, `SESSION_SECRET`, `GITHUB_TOKEN`, and Discussion settings configured in Cloudflare Pages as described above; they are not needed by the deployment workflow and should not be added as GitHub Actions variables.
+
 ## Tests
 
 Run the unit tests for authentication, Discussion state validation, and stale-write handling with:
