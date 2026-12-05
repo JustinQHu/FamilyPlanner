@@ -36,20 +36,21 @@ onMounted(() => {
 <template>
   <div class="app-shell">
     <header class="app-header">
+      <button
+        v-if="isReady && FEATURE_FLAGS.passcodeProtectionEnabled"
+        type="button"
+        class="logout-button"
+        :disabled="status === 'pending' || status === 'saving'"
+        @click="logoutPlanner"
+      >
+        Log out
+      </button>
       <p class="welcome">Make a little memory today</p>
       <h1>FamilyPlanner</h1>
       <div v-if="isReady && FEATURE_FLAGS.passcodeProtectionEnabled" class="header-tools">
         <span class="sync-status" role="status" aria-live="polite">
           {{ syncStatusText[status] || 'Planner sync needs attention' }}
         </span>
-        <button
-          type="button"
-          class="lock-button"
-          :disabled="status === 'pending' || status === 'saving'"
-          @click="logoutPlanner"
-        >
-          Log out
-        </button>
       </div>
     </header>
 
@@ -137,9 +138,26 @@ h1 {
 .header-tools {
   display: flex;
   justify-content: center;
-  align-items: center;
-  gap: 0.65rem;
   margin-top: 0.75rem;
+}
+
+.logout-button {
+  position: absolute;
+  top: 0.25rem;
+  right: 0;
+}
+
+.logout-button,
+.retry-button {
+  min-height: 38px;
+  padding: 0.5rem 0.8rem;
+  border: 1px solid #bdcbbd;
+  border-radius: 9px;
+  background: #edf1e4;
+  color: #4d6d58;
+  font-size: 0.85rem;
+  font-weight: 800;
+  cursor: pointer;
 }
 
 .sync-status {
@@ -155,20 +173,7 @@ h1 {
   text-align: center;
 }
 
-.lock-button,
-.retry-button {
-  min-height: 38px;
-  padding: 0.5rem 0.8rem;
-  border: 1px solid #bdcbbd;
-  border-radius: 9px;
-  background: #edf1e4;
-  color: #4d6d58;
-  font-size: 0.85rem;
-  font-weight: 800;
-  cursor: pointer;
-}
-
-.lock-button:disabled {
+.logout-button:disabled {
   cursor: wait;
   opacity: 0.55;
 }
@@ -245,10 +250,15 @@ h1 {
 
   .app-header {
     margin-bottom: 1rem;
+    padding-top: 2.5rem;
   }
 
   .header-tools {
     flex-wrap: wrap;
+  }
+
+  .logout-button {
+    top: 0;
   }
 
   .sync-error {
