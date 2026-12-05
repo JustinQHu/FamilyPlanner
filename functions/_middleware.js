@@ -102,7 +102,7 @@ export async function onRequest(context) {
     return Response.redirect(new URL('/planner/', request.url), 308)
   }
 
-  if (pathname === '/' || pathname === '/favicon.svg') {
+  if (pathname === '/' || pathname === '/favicon.svg' || pathname === '/favicon.ico') {
     return addSecurityHeaders(await context.next())
   }
 

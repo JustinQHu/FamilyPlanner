@@ -84,6 +84,16 @@ test('middleware leaves the welcome page public and protects the planner without
   assert.equal(publicFavicon.status, 200)
   assert.equal(await publicFavicon.text(), '<svg/>')
 
+  const publicFaviconIco = await middleware({
+    request: new Request('https://planner.example/favicon.ico'),
+    env: {},
+    next: async () => new Response('ico', {
+      headers: { 'Content-Type': 'image/x-icon' }
+    })
+  })
+  assert.equal(publicFaviconIco.status, 200)
+  assert.equal(await publicFaviconIco.text(), 'ico')
+
   const plannerResponse = await middleware({
     request: new Request('https://planner.example/planner/'),
     env: authEnv,
