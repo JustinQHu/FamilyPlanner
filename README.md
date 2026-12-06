@@ -154,7 +154,7 @@ You can also run it manually from **GitHub → Actions → Deploy to Cloudflare 
 
 **Version URLs use the production Worker's variables, secrets, and bindings.** The preview version can read and write the production GitHub Discussion. Only upload trusted refs, and be aware that testing planner changes can change live data. The version URL is public when enabled in Cloudflare; the app's passcode gate still applies.
 
-To create a GitHub Release after a successful production deployment, set `APP_VERSION` near the top of the workflow file (for example, `"1.0.0"`). The workflow creates a release titled `1.0.0` with the matching `1.0.0` tag, targeting the deployed commit. Leave it empty to disable release creation. Manual preview runs do not create releases, and an existing release with that version is left unchanged.
+To create a GitHub Release after a successful production deployment, set `APP_VERSION` near the top of the workflow file (for example, `"1.0.0"`). The workflow creates a release titled `1.0.0` with the matching `1.0.0` tag, targeting the deployed commit. Leave it empty to disable release creation. Manual preview runs do not create releases, and an existing release with that version is left unchanged. The current workflow release version is `1.0.1`.
 
 In the GitHub repository, open **Settings → Secrets and variables → Actions** and configure:
 
@@ -167,7 +167,7 @@ The existing Pages configuration and secrets are separate from Workers. Copy the
 
 ## Tests
 
-Run the unit tests for authentication, Discussion state validation, and stale-write handling with:
+Run the Node test suite for authentication, feature flags, GitHub Discussion handling, planner state validation, and stale-write handling with:
 
 ```sh
 npm test
@@ -210,8 +210,22 @@ src/
 functions/
 ├── _middleware.js           # Whole-site passcode session gate
 ├── _lib/
-│   └── feature-flags.js     # Shared feature switches
-└── api/                     # Auth and GitHub Discussion routes
+│   ├── auth.js              # Session signing and passcode validation
+│   ├── feature-flags.js     # Shared feature switches
+│   ├── github-discussion.js # GitHub Discussion persistence
+│   ├── http.js              # JSON and error responses
+│   └── planner-state.js     # State parsing and validation
+└── api/
+    ├── planner.js           # Planner load/save route
+    └── auth/
+        ├── login.js         # Passcode sign-in
+        └── logout.js        # Session sign-out
+
+tests/
+├── auth.test.js
+├── feature-flags.test.js
+├── github-discussion.test.js
+└── planner-state.test.js
 
 wrangler.jsonc               # Worker and static asset deployment config
 ```
