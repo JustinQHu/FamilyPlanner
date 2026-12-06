@@ -9,6 +9,7 @@ FamilyPlanner is a responsive Vue 3 activity picker for families. It helps you m
 ## Features
 
 - Add family activities and prevent duplicate pending entries.
+- Edit pending activities while preserving their completion history.
 - Remove activities that are no longer desired.
 - Spin an animated chooser to randomly select a pending activity.
 - Use weighted selection so activities completed fewer times have a higher chance of being chosen.

@@ -1,4 +1,5 @@
 <script setup>
+import { nextTick, ref } from 'vue'
 import { useSpinListStore } from '@/stores/SpinList'
 import { useTodoListStore } from '@/stores/TodoList'
 
@@ -20,6 +21,28 @@ const props = defineProps({
   }
 })
 
+const isEditing = ref(false)
+const editedName = ref('')
+const editError = ref('')
+const editInput = ref(null)
+
+const startEditing = async () => {
+  editedName.value = props.name
+  editError.value = ''
+  isEditing.value = true
+  await nextTick()
+  editInput.value?.focus()
+}
+
+const saveEdit = () => {
+  try {
+    todoListStore.renameItem(props.index, editedName.value)
+    isEditing.value = false
+  } catch (error) {
+    editError.value = error instanceof Error ? error.message : 'Could not edit this activity.'
+  }
+}
+
 const handleDelete = () => {
   if (spinListStore.selectedItem?.name === props.name) {
     spinListStore.clearSelection()
@@ -30,18 +53,50 @@ const handleDelete = () => {
 
 <template>
   <div class="todo-item">
-    <div class="item-details">
-      <span class="item-name">{{ name }}</span>
-      <span class="count-badge">Done ×{{ count }}</span>
-    </div>
-    <button
-      type="button"
-      class="remove-button"
-      :aria-label="`Remove ${name}`"
-      @click="handleDelete"
-    >
-      ×
-    </button>
+    <form v-if="isEditing" class="edit-form" @submit.prevent="saveEdit" @keydown.esc.prevent="isEditing = false">
+      <input
+        ref="editInput"
+        v-model="editedName"
+        class="edit-input"
+        :aria-label="`Edit ${name}`"
+        :aria-invalid="!!editError"
+        maxlength="200"
+        @input="editError = ''"
+      />
+      <p v-if="editError" class="edit-error" role="alert">{{ editError }}</p>
+      <div class="edit-actions">
+        <button type="submit" class="edit-button">Save</button>
+        <button type="button" class="edit-button" @click="isEditing = false">Cancel</button>
+      </div>
+    </form>
+    <template v-else>
+      <div class="item-details">
+        <span class="item-name">{{ name }}</span>
+        <span class="count-badge">Done ×{{ count }}</span>
+      </div>
+      <div class="item-actions">
+        <button
+          type="button"
+          class="edit-button edit-icon-button"
+          :aria-label="`Edit ${name}`"
+          :title="`Edit ${name}`"
+          @click="startEditing"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 20h4L19 9l-4-4L4 16v4z" />
+            <path d="M13 7l4 4" />
+          </svg>
+        </button>
+        <button
+          type="button"
+          class="remove-button"
+          :aria-label="`Remove ${name}`"
+          @click="handleDelete"
+        >
+          ×
+        </button>
+      </div>
+    </template>
   </div>
 </template>
 
@@ -61,7 +116,62 @@ const handleDelete = () => {
 .item-details {
   display: grid;
   min-width: 0;
+  flex: 1;
   gap: 0.25rem;
+}
+
+.item-actions,
+.edit-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.edit-form {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  gap: 0.5rem;
+}
+
+.edit-input {
+  width: 100%;
+  min-width: 0;
+  padding: 0.55rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 8px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.edit-error {
+  color: var(--color-danger);
+  font-size: 0.82rem;
+}
+
+.edit-button {
+  min-height: 34px;
+  padding: 0.4rem 0.6rem;
+  border: 0;
+  border-radius: 8px;
+  background: var(--color-secondary-soft);
+  color: var(--color-secondary);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.edit-button:hover {
+  background: var(--color-secondary-border);
+}
+
+.edit-icon-button {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  place-items: center;
+  border-radius: 50%;
 }
 
 .item-name {
