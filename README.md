@@ -21,12 +21,12 @@ FamilyPlanner is a responsive Vue 3 activity picker for families. It helps you m
 ## Tech Stack
 
 - Vue 3
-- Vite
+- Vite (with Vue DevTools plugin)
 - Cloudflare Workers Static Assets
 - Cloudflare Pages Functions (compiled as a Worker)
 - GitHub GraphQL API
 - Pinia
-- JavaScript
+- ECMAScript modules (ESM)
 - CSS
 
 ## Getting Started
@@ -181,51 +181,61 @@ The app uses three Pinia stores:
 - `SpinList` stores the activity currently selected by the spinner.
 - `CompletedList` stores completed activities and aggregate completion counts.
 
-When an activity is selected and marked complete, it moves from pending activities to the completed list. Activities may then be moved back to the pending list with a `Move back` action.
+When an activity is selected and marked complete, it moves from pending activities to the completed list with its count incremented. Activities may then be moved back to the pending list with a `Move back` action, preserving their cumulative count. Planner changes are synced to GitHub Discussions using optimistic updates with a 500ms debounce; stale-write protection returns HTTP 409 when another session has modified the data since the last load.
 
 The Pages Functions are compiled into a Worker script. It gates protected page assets behind the passcode session and proxies planner reads/writes to GitHub's GraphQL API. Browser code never receives the GitHub token. The Discussion is the shared source of truth; update timestamps detect stale writes and ask the user to reload the latest shared state.
 
 ## Project Structure
 
 ```text
+planner/
+└── index.html               # Second entry point for /planner/ route (Vite SPA)
 src/
-├── App.vue                  # Main three-panel application layout
-├── main.js                  # Vue and Pinia application setup
+├── App.vue                  # Main three-panel application layout with sync state management
+├── main.js                  # Vue app bootstrap and Pinia plugin setup
 ├── assets/
-│   ├── base.css
-│   └── main.css
+│   ├── base.css             # Global CSS reset and typography defaults
+│   ├── logo.svg              # Brand logo asset
+│   └── main.css              # Custom properties (colors, shadows) shared across components
 ├── components/
-│   ├── TodoList.vue         # Pending activities panel
-│   ├── TodoListInput.vue    # Activity input form
-│   ├── TodoListItem.vue     # Pending activity row
-│   ├── Spinner.vue          # Weighted activity chooser
-│   └── CompletedList.vue    # Completed activities panel
+│   ├── TodoList.vue           # Pending activities panel with item count badge
+│   ├── TodoListInput.vue      # Activity name input with duplicate prevention
+│   ├── TodoListItem.vue       # Pending activity row with delete button and completion count
+│   ├── Spinner.vue            # Weighted random spinner using inverse-count probability
+│   └── CompletedList.vue      # Completed activities panel with move-back action
 ├── stores/
-│   ├── TodoList.js
-│   ├── SpinList.js
-│   └── CompletedList.js
+│   ├── TodoList.js           # Pending activities store (CRUD operations)
+│   ├── SpinList.js           # Selected spinner activity (single selection)
+│   └── CompletedList.js      # Completed activities with aggregate counts
 ├── services/
-│   └── plannerSync.js       # Load and save shared planner state
+│   └── plannerSync.js        # Offline planning, optimistic save, conflict resolution
 
 functions/
-├── _middleware.js           # Whole-site passcode session gate
+├── _middleware.js            # Whole-site passcode session gate with security headers
 ├── _lib/
-│   ├── auth.js              # Session signing and passcode validation
-│   ├── feature-flags.js     # Shared feature switches
-│   ├── github-discussion.js # GitHub Discussion persistence
-│   ├── http.js              # JSON and error responses
-│   └── planner-state.js     # State parsing and validation
+│   ├── auth.js               # HMAC-SHA256 session token generation and validation
+│   ├── feature-flags.js      # Shared feature switches (passcode, Discussion persistence)
+│   ├── github-discussion.js  # GitHub GraphQL API integration for persistent storage
+│   ├── http.js               # JSON response helpers and error formatting
+│   └── planner-state.js      # Planner state validation, discussion body parsing, round-trip
 └── api/
-    ├── planner.js           # Planner load/save route
+    ├── planner.js            # Planner load/save route (GET/PUT) with conflict handling
     └── auth/
-        ├── login.js         # Passcode sign-in
-        └── logout.js        # Session sign-out
+        ├── login.js          # Passcode sign-in with Origin header validation
+        └── logout.js         # Session sign-out with Origin validation
 
 tests/
-├── auth.test.js
-├── feature-flags.test.js
-├── github-discussion.test.js
-└── planner-state.test.js
+├── auth.test.js              # Session token, passcode login, middleware, route normalization
+├── feature-flags.test.js     # Feature flag combinations and default states
+├── github-discussion.test.js # Discussion CRUD, stale-write rejection, error logging
+└── planner-state.test.js     # Planner state validation, discussion round-trip, legacy handling
 
-wrangler.jsonc               # Worker and static asset deployment config
+docs/
+└── familyplanner-screenshot.png  # App screenshot for README
+
+vite.config.js                # Vite build config with dual entry points and devtools plugin
+.wrangler/functions/          # Built Worker functions (generated by npm run build)
+
+wrangler.jsonc                # Cloudflare Workers Pages deployment config
+.gitignore                    # Git ignore rules for local artifacts and generated files
 ```
